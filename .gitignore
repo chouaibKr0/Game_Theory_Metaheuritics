@@ -14,3 +14,7 @@ ENV/
 # VS Code & IDEs
 .vscode/
 .idea/
+
+
+# Report files
+reports/
