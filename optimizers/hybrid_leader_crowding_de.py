@@ -263,6 +263,10 @@ class HybridLeaderCrowdingDE(BaseOptimizer):
         history_best: List[float] = [self.best_fitness]
         history_mean: List[float] = [float(np.mean(self.fitness))]
         history_div: List[float] = [self.calculate_population_diversity()]
+        history_entropy: List[float] = []
+        history_leader_proportions: List[List[float]] = []
+        history_br_passes: List[int] = []
+        history_strategy_switches: List[int] = []
 
         # Notify initial state
         init_metrics = {
@@ -359,12 +363,20 @@ class HybridLeaderCrowdingDE(BaseOptimizer):
             history_mean.append(current_mean)
             history_div.append(current_div)
 
+            loads = np.asarray(game_stats["leader_loads"], dtype=float)
+            proportions = (loads / max(1, self.num_followers)).tolist()
+            history_entropy.append(float(game_stats["follower_distribution_entropy"]))
+            history_leader_proportions.append(proportions)
+            history_br_passes.append(int(game_stats["br_passes_to_nash"]))
+            history_strategy_switches.append(int(game_stats["strategy_switches"]))
+
             step_metrics = {
                 "iteration": iteration,
                 "evaluations": self.evaluations_count,
                 "best_fitness": self.best_fitness,
                 "mean_fitness": current_mean,
                 "diversity": current_div,
+                "leader_prop": {f"k{k}": proportions[k] for k in range(self.num_leaders)},
                 **game_stats,
             }
             self._trigger_callbacks_step(iteration, step_metrics)
@@ -385,6 +397,10 @@ class HybridLeaderCrowdingDE(BaseOptimizer):
                 "alpha": self.alpha,
                 "f_lead": self.f_lead,
                 "leader_selection_mode": self.leader_selection_mode,
+                "history_entropy": history_entropy,
+                "history_leader_proportions": history_leader_proportions,
+                "history_br_passes": history_br_passes,
+                "history_strategy_switches": history_strategy_switches,
             },
         )
 

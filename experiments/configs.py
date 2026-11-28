@@ -18,6 +18,9 @@ class ExperimentConfig:
     functions: List[str] = field(
         default_factory=lambda: ["Sphere", "Rosenbrock", "Rastrigin", "Ackley", "Griewank"]
     )
+    tsp_instances: List[str] = field(
+        default_factory=lambda: ["eil51", "berlin52", "st70"]
+    )
 
     # Algorithms to evaluate
     algorithms: Dict[str, Dict[str, Any]] = field(
@@ -77,6 +80,42 @@ class ExperimentConfig:
                     "mutation_factor": 0.7,
                     "crossover_rate": 0.8,
                     "max_br_passes": 10,
+                },
+            },
+            "HybridDynamicDE_alpha_0_2": {
+                "class": "HybridLeaderCrowdingDynamicDE",
+                "kwargs": {
+                    "num_leaders": 5,
+                    "alpha": 0.2,
+                    "f_lead": 0.5,
+                    "mutation_factor": 0.7,
+                    "crossover_rate": 0.8,
+                    "max_br_passes": 10,
+                    "ema_beta": 0.2,
+                },
+            },
+            "HybridDynamicDE_alpha_0_6": {
+                "class": "HybridLeaderCrowdingDynamicDE",
+                "kwargs": {
+                    "num_leaders": 5,
+                    "alpha": 0.6,
+                    "f_lead": 0.5,
+                    "mutation_factor": 0.7,
+                    "crossover_rate": 0.8,
+                    "max_br_passes": 10,
+                    "ema_beta": 0.2,
+                },
+            },
+            "HybridDynamicDE_alpha_1_0": {
+                "class": "HybridLeaderCrowdingDynamicDE",
+                "kwargs": {
+                    "num_leaders": 5,
+                    "alpha": 1.0,
+                    "f_lead": 0.5,
+                    "mutation_factor": 0.7,
+                    "crossover_rate": 0.8,
+                    "max_br_passes": 10,
+                    "ema_beta": 0.2,
                 },
             },
         }

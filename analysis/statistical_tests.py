@@ -26,15 +26,22 @@ def compute_summary_statistics(results: List[Dict[str, Any]]) -> Dict[str, Dict[
                 "evaluations": [],
                 "runtime": [],
                 "success": [],
+                "auc": [],
+                "evals_to_target": [],
             }
         grouped[key]["fitness"].append(r["best_fitness"])
         grouped[key]["evaluations"].append(r["evaluations"])
         grouped[key]["runtime"].append(r["runtime_seconds"])
         grouped[key]["success"].append(r["success"])
+        if "convergence_auc" in r and r["convergence_auc"] is not None:
+            grouped[key]["auc"].append(r["convergence_auc"])
+        if "evals_to_target" in r and r["evals_to_target"] is not None:
+            grouped[key]["evals_to_target"].append(r["evals_to_target"])
 
     stats_summary = {}
     for key, data in grouped.items():
         fits = np.array(data["fitness"])
+        evals_hit = data["evals_to_target"]
         stats_summary[key] = {
             "count": len(fits),
             "best": float(np.min(fits)),
@@ -44,6 +51,8 @@ def compute_summary_statistics(results: List[Dict[str, Any]]) -> Dict[str, Dict[
             "std": float(np.std(fits, ddof=1)) if len(fits) > 1 else 0.0,
             "success_rate": float(np.mean(data["success"])),
             "avg_evals": float(np.mean(data["evaluations"])),
+            "avg_conv_auc": float(np.mean(data["auc"])) if data["auc"] else float("nan"),
+            "avg_evals_to_target": float(np.mean(evals_hit)) if evals_hit else None,
             "avg_runtime": float(np.mean(data["runtime"])),
             "raw_fitness": fits,
         }
@@ -129,14 +138,15 @@ def compute_wilcoxon_tests(
 def export_markdown_summary_table(stats_summary: Dict[Any, Dict[str, Any]]) -> str:
     """Generates a clean Markdown table comparing all algorithms."""
     lines = [
-        "| Dim | Benchmark | Algorithm | Best | Mean ± Std | Median | Success Rate | Avg Runtime (s) |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+        "| Dim | Benchmark | Algorithm | Best | Mean ± Std | Median | Success Rate | Conv. AUC | Avg Runtime (s) |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
     ]
     for (dim, bench, algo), s in sorted(stats_summary.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
+        auc_str = f"{s['avg_conv_auc']:.3f}" if not np.isnan(s.get("avg_conv_auc", float("nan"))) else "N/A"
         lines.append(
             f"| {dim} | {bench} | {algo} | {s['best']:.2e} | "
             f"{s['mean']:.2e} ± {s['std']:.2e} | {s['median']:.2e} | "
-            f"{s['success_rate']*100:.1f}% | {s['avg_runtime']:.3f} |"
+            f"{s['success_rate']*100:.1f}% | {auc_str} | {s['avg_runtime']:.3f} |"
         )
     return "\n".join(lines)
 

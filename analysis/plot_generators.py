@@ -18,12 +18,15 @@ import matplotlib.pyplot as plt
 
 # Consistent palette & styling
 ALGO_COLORS = {
-    "DE_rand_1_bin": "#1f77b4",       # Blue
-    "DE_best_1_bin": "#ff7f0e",       # Orange
-    "DE_current_to_best": "#2ca02c",   # Green
-    "HybridDE_alpha_0_2": "#9467bd",   # Purple
-    "HybridDE_alpha_0_6": "#d62728",   # Red
-    "HybridDE_alpha_1_0": "#8c564b",   # Brown
+    "DE_rand_1_bin": "#1f77b4",           # Blue
+    "DE_best_1_bin": "#ff7f0e",           # Orange
+    "DE_current_to_best": "#2ca02c",      # Green
+    "HybridDE_alpha_0_2": "#9467bd",      # Purple
+    "HybridDE_alpha_0_6": "#d62728",      # Red
+    "HybridDE_alpha_1_0": "#8c564b",      # Brown
+    "HybridDynamicDE_alpha_0_2": "#e377c2",  # Pink
+    "HybridDynamicDE_alpha_0_6": "#17becf",  # Cyan
+    "HybridDynamicDE_alpha_1_0": "#bcbd22",  # Olive
 }
 
 ALGO_STYLES = {
@@ -33,6 +36,9 @@ ALGO_STYLES = {
     "HybridDE_alpha_0_2": "-",
     "HybridDE_alpha_0_6": "-",
     "HybridDE_alpha_1_0": "-",
+    "HybridDynamicDE_alpha_0_2": "-",
+    "HybridDynamicDE_alpha_0_6": "-",
+    "HybridDynamicDE_alpha_1_0": "-",
 }
 
 
@@ -227,6 +233,150 @@ def plot_game_entropy_evolution(
     ax.legend(loc="lower right", frameon=True)
 
     out_file = output_dir / f"entropy_{dim}D_{benchmark_name}.png"
+    fig.savefig(out_file, bbox_inches="tight")
+    plt.close(fig)
+    return out_file
+
+
+def plot_leader_load_proportions(
+    steps: np.ndarray,
+    mean_proportions: np.ndarray,
+    algo_label: str,
+    dim: int,
+    benchmark_name: str,
+    output_dir: Path,
+) -> Path:
+    """
+    Plots stacked area chart of follower strategy proportions (n_k / N) across
+    leaders k = 1..K over generations (Partie F requirement).
+    mean_proportions shape: (num_steps, K)
+    """
+    _setup_figure_style()
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=300)
+
+    num_leaders = mean_proportions.shape[1]
+    labels = [f"Leader {k + 1} (rank {k + 1})" for k in range(num_leaders)]
+    ax.stackplot(steps, mean_proportions.T, labels=labels, alpha=0.8)
+
+    ax.set_title(f"Follower Strategy Proportions ({algo_label.replace('_', ' ')}): {benchmark_name} ({dim}D)")
+    ax.set_xlabel("Iteration / Generation")
+    ax.set_ylabel("Follower Proportion $n_k / N$")
+    ax.set_ylim(0.0, 1.0)
+    ax.grid(True, linestyle="--", alpha=0.4)
+    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.9)
+
+    out_file = output_dir / f"proportions_{algo_label}_{dim}D_{benchmark_name}.png"
+    fig.savefig(out_file, bbox_inches="tight")
+    plt.close(fig)
+    return out_file
+
+
+def plot_leader_quality_evolution(
+    steps: np.ndarray,
+    mean_qualities: np.ndarray,
+    algo_label: str,
+    dim: int,
+    benchmark_name: str,
+    output_dir: Path,
+) -> Path:
+    """
+    Plots dynamic EMA leader qualities q_k^(t) over generations for each leader k=1..K.
+    mean_qualities shape: (num_steps, K)
+    """
+    _setup_figure_style()
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=300)
+
+    num_leaders = mean_qualities.shape[1]
+    for k in range(num_leaders):
+        ax.plot(steps, mean_qualities[:, k], label=f"Leader {k + 1}", linewidth=1.8)
+
+    ax.set_title(f"Dynamic Leader Quality $q_k^{{(t)}}$ ({algo_label.replace('_', ' ')}): {benchmark_name} ({dim}D)")
+    ax.set_xlabel("Iteration / Generation")
+    ax.set_ylabel("Realized-Success EMA $q_k^{(t)}$")
+    ax.set_ylim(0.0, 1.05)
+    ax.grid(True, linestyle="--", alpha=0.4)
+    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.9)
+
+    out_file = output_dir / f"qualities_{algo_label}_{dim}D_{benchmark_name}.png"
+    fig.savefig(out_file, bbox_inches="tight")
+    plt.close(fig)
+    return out_file
+
+
+def plot_tsp_tour(
+    coords: np.ndarray,
+    tours_by_algo: Dict[str, Dict[str, Any]],
+    benchmark_name: str,
+    optimal_length: float,
+    output_dir: Path,
+) -> Path:
+    """
+    Plots best TSP tours side-by-side for selected algorithms.
+    tours_by_algo: { algo_label: {"tour": np.ndarray, "length": float} }
+    """
+    _setup_figure_style()
+    n_algos = len(tours_by_algo)
+    fig, axes = plt.subplots(1, n_algos, figsize=(5.5 * n_algos, 5), dpi=300)
+    if n_algos == 1:
+        axes = [axes]
+
+    for ax, (algo_lbl, info) in zip(axes, sorted(tours_by_algo.items())):
+        tour = np.asarray(info["tour"], dtype=int)
+        ordered = coords[np.append(tour, tour[0])]
+        ax.plot(ordered[:, 0], ordered[:, 1], "-o", markersize=4, linewidth=1.3,
+                color=ALGO_COLORS.get(algo_lbl, "#1f77b4"))
+        gap = (info["length"] - optimal_length) / optimal_length * 100.0
+        ax.set_title(f"{algo_lbl.replace('_', ' ')}\nLength={info['length']:.0f} (Gap={gap:.1f}%)")
+        ax.set_xlabel("X")
+        ax.set_ylabel("Y")
+        ax.grid(True, linestyle="--", alpha=0.3)
+
+    fig.suptitle(f"Best TSP Tours on {benchmark_name} (Optimal = {optimal_length:.0f})", fontsize=13)
+    out_file = output_dir / f"tsp_tour_{benchmark_name}.png"
+    fig.savefig(out_file, bbox_inches="tight")
+    plt.close(fig)
+    return out_file
+
+
+def plot_sensitivity_analysis(
+    sensitivity_records: List[Dict[str, Any]],
+    benchmark_name: str,
+    output_dir: Path,
+) -> Path:
+    """
+    Plots 2x2 parameter sensitivity curves (mean +/- std fitness & mean entropy)
+    for alpha, num_leaders, f_lead, and max_br_passes on a given benchmark.
+    """
+    _setup_figure_style()
+    params = ["alpha", "num_leaders", "f_lead", "max_br_passes"]
+    fig, axes = plt.subplots(2, 2, figsize=(11, 8), dpi=300)
+    axes_flat = axes.ravel()
+
+    for ax, param in zip(axes_flat, params):
+        subset = [r for r in sensitivity_records if r["param_name"] == param and r["benchmark"] == benchmark_name]
+        if not subset:
+            ax.set_visible(False)
+            continue
+
+        vals = sorted(list(set(r["param_value"] for r in subset)))
+        means = [np.mean([r["best_fitness"] for r in subset if r["param_value"] == v]) for v in vals]
+        stds = [np.std([r["best_fitness"] for r in subset if r["param_value"] == v], ddof=1) for v in vals]
+        entropies = [np.mean([r["mean_entropy"] for r in subset if r["param_value"] == v]) for v in vals]
+
+        ax.errorbar(vals, means, yerr=stds, marker="o", capsize=4, linewidth=2, color="#d62728", label="Final Fitness")
+        ax.set_xlabel(param)
+        ax.set_ylabel("Final Best Fitness", color="#d62728")
+        ax.tick_params(axis="y", labelcolor="#d62728")
+        ax.grid(True, linestyle="--", alpha=0.4)
+
+        ax2 = ax.twinx()
+        ax2.plot(vals, entropies, marker="s", linestyle="--", linewidth=1.5, color="#1f77b4", label="Mean Entropy")
+        ax2.set_ylabel("Mean Shannon Entropy", color="#1f77b4")
+        ax2.tick_params(axis="y", labelcolor="#1f77b4")
+        ax.set_title(f"Sensitivity to {param}")
+
+    fig.suptitle(f"Parameter Sensitivity Analysis: {benchmark_name}", fontsize=14)
+    out_file = output_dir / f"sensitivity_{benchmark_name}.png"
     fig.savefig(out_file, bbox_inches="tight")
     plt.close(fig)
     return out_file

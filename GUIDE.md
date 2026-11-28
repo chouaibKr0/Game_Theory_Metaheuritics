@@ -39,62 +39,12 @@ The experiment runner (`experiments/run_benchmarks.py`) executes independent run
 ### CLI Arguments:
 | Flag | Description | Default |
 | :--- | :--- | :--- |
-| `--dims` | Problem dimensions (e.g., `10 30 50`) | `10 30` |
-| `--functions` | Benchmark functions to evaluate | `Sphere Rosenbrock Rastrigin Ackley Griewank` |
+| `--family` | Problem family (`continuous`, `tsp`, `all`) | `all` |
+| `--dims` | Continuous dimensions (e.g., `10 30`) | `10 30` |
+| `--functions` | Continuous benchmark functions | `Sphere Rosenbrock Rastrigin Ackley Griewank` |
+| `--tsp_instances` | TSPLIB instances (`eil51`, `berlin52`, `st70`) | `eil51 berlin52 st70` |
 | `--algos` | Algorithms to test | All configured in `experiments/configs.py` |
-| `--runs` | Independent runs per conf3. Evaluation / Baseline
-Team Baselines & Benchmarking
-Task 1 — 2.5D Waypoint & Obstacle-Avoidance Controller
-Goal: Build a reliable low-level controller that flies to a target (x, y)
- while avoiding obstacles using LiDAR.
-Checklist:
-Implement PD/proportional tracking toward target (x, y)
- respecting vmax,amax(Dt),ωmax
-vmax​,amax​(Dt​),ωmax​.
-Implement 2.5D LiDAR avoidance: climb (+vz
-+vz​ up to zmax
-zmax​) when front rays detect an obstacle within safety distance (since deliveries are altitude-independent).
-Add lateral sidestep fallback if an obstacle reaches zmax
-zmax​ or near map boundaries.
-Freeze controller parameters once validated so all planners use the exact same flight controller.
-Done When:
-Reaches a single target without collision or boundary breach on ≥80%
-≥80% of 50 easy seeds.
-Short behavior summary written for the Participant Guide.
-Task 2 — Mission-Level Heuristic Baselines
-Goal: Build 4 high-level task-selection agents on top of C1's WaypointController
-.
-Checklist:
-Random Valid Agent: Chooses a random unserved task (sanity check).
-Nearest First Agent: Chooses the closest unserved task in (x, y)
-.
-Highest Urgency Agent: Prioritizes mandatory tasks first, breaking ties by priority pi
-pi​ (and tension τi
-τi​ if active).
-Priority-to-Cost Greedy Agent: Ranks unserved tasks by task valueestimated travel cost
-estimated travel costtask value​ and re-evaluates after each delivery.
-Done When:
-All 4 agents run cleanly over 20 seeds via run_episode
-.
-Ordering sanity check passes: Greedy >= Nearest > Random
- on coverage Cp
-Cp​ and feasibility rate.
-Task 3 — Batch Runner, Seed Splits & RL/OR Starter
-Goal: Provide fast local benchmarking, official dataset splits, and starter wrappers.
-Checklist:
-Run baseline on DRL algorithms (SAC, TD3 and PPO)
-Create configs/splits.yaml
- defining deterministic Public Train and Public Validation seeds across Easy, Medium, and Hard difficulties.
-Build benchmark_runner.py
- CLI to run any agent on a seed split, save raw EpisodeRecord
- JSONs, and export a summary CSV.
-Build a lightweight Gymnasium wrapper (DroneRescueGymEnv
-) for RL participants.
-(Stretch) Add a brute-force/branch-and-bound sequence solver on 6-task maps as an OR reference.
-Done When:
-Single CLI command (python benchmark_runner.py --agent greedy --split val
-) runs 20 seeds, saves records, and outputs a summary table.
-iguration | `30` (academic standard) |
+| `--runs` | Independent runs per configuration | `30` (academic standard) |
 | `--eval_factor` | Budget multiplier ($\text{evals} = \text{factor} \times D$) | `1000` |
 | `--pop_size` | Population size ($NP$) | `50` |
 | `--n_jobs` | Parallel processes (`-1`: all cores, `-2`: all minus 1) | `-2` |
@@ -106,32 +56,46 @@ iguration | `30` (academic standard) |
 - `DE_rand_1_bin`: Classical exploratory Differential Evolution baseline.
 - `DE_best_1_bin`: Greedy best-vector Differential Evolution baseline.
 - `DE_current_to_best`: Directional Differential Evolution baseline.
-- `HybridDE_alpha_0_2`: Congestion-guided DE with weak crowding penalty ($\alpha = 0.2$).
-- `HybridDE_alpha_0_6`: Congestion-guided DE with balanced crowding penalty ($\alpha = 0.6$).
-- `HybridDE_alpha_1_0`: Congestion-guided DE with strong crowding penalty ($\alpha = 1.0$).
+- `HybridDE_alpha_0_2`: Static rank-quality congestion DE ($\alpha = 0.2$).
+- `HybridDE_alpha_0_6`: Static rank-quality congestion DE ($\alpha = 0.6$).
+- `HybridDE_alpha_1_0`: Static rank-quality congestion DE ($\alpha = 1.0$).
+- `HybridDynamicDE_alpha_0_2`: Dynamic realized-success EMA congestion DE ($\alpha = 0.2, \beta = 0.2$).
+- `HybridDynamicDE_alpha_0_6`: Dynamic realized-success EMA congestion DE ($\alpha = 0.6, \beta = 0.2$).
+- `HybridDynamicDE_alpha_1_0`: Dynamic realized-success EMA congestion DE ($\alpha = 1.0, \beta = 0.2$).
 
 ### Execution Examples:
 
-#### A. Full Academic Matrix (30 independent runs, 5 benchmarks, 10D & 30D):
+#### A. Full Academic Matrix (30 independent runs, Continuous + TSP):
 ```bash
 .venv/bin/python3 experiments/run_benchmarks.py \
+  --family all \
   --dims 10 30 \
   --functions Sphere Rosenbrock Rastrigin Ackley Griewank \
-  --algos DE_rand_1_bin DE_best_1_bin DE_current_to_best HybridDE_alpha_0_2 HybridDE_alpha_0_6 HybridDE_alpha_1_0 \
+  --tsp_instances eil51 berlin52 st70 \
   --runs 30 \
   --eval_factor 1000 \
+  --disable-aim \
   --experiment full_academic_study
 ```
-*Outputs raw data to:* `results/benchmark_results_<timestamp>.json`
+*Outputs raw data to:* `results/benchmark_results_<timestamp>.json` and `results/trajectories_<timestamp>.json`
 
-#### B. Quick Verification / Smoke Test:
+#### B. Parameter Sensitivity Study (30 independent runs):
+```bash
+.venv/bin/python3 experiments/run_sensitivity.py --runs 30 --eval_factor 1000
+```
+*Outputs raw data to:* `results/sensitivity_results_<timestamp>.json`
+
+#### C. Quick Verification / Smoke Test:
 ```bash
 .venv/bin/python3 experiments/run_benchmarks.py \
+  --family all \
   --dims 10 \
   --functions Sphere Rastrigin \
+  --tsp_instances eil51 \
   --algos DE_rand_1_bin HybridDE_alpha_0_6 \
   --runs 2 \
   --eval_factor 200 \
+  --disable-aim \
   --experiment quick_test
 ```
 
@@ -163,6 +127,8 @@ To generate publication-ready tables and figures without collisions across diffe
 ```bash
 .venv/bin/python3 analysis/generate_reports.py \
   --results results/benchmark_results_<timestamp>.json \
+  --trajectories results/trajectories_<timestamp>.json \
+  --sensitivity results/sensitivity_results_<timestamp>.json \
   --experiment <experiment_name>
 ```
 
