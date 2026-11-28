@@ -26,7 +26,7 @@ class HybridLeaderCrowdingDE(BaseOptimizer):
     Parameters:
         objective_func: Callable f(x) -> float to minimize.
         bounds: Tuple of (lower_bounds, upper_bounds).
-        pop_size: Total population size NP (NP > num_leaders >= 2).
+        pop_size: Total population size NP (NP > num_leaders >= 1).
         num_leaders (K): Number of leader niches / exemplars.
         alpha: Congestion sensitivity parameter (alpha > 0). Higher alpha penalizes crowding more heavily.
         max_br_passes (M): Maximum asynchronous best-response passes per generation.
@@ -76,8 +76,8 @@ class HybridLeaderCrowdingDE(BaseOptimizer):
             callbacks=callbacks,
         )
 
-        if num_leaders < 2:
-            raise ValueError(f"num_leaders (K) must be >= 2, got {num_leaders}")
+        if num_leaders < 1:
+            raise ValueError(f"num_leaders (K) must be >= 1, got {num_leaders}")
         if num_leaders >= pop_size:
             raise ValueError(f"pop_size ({pop_size}) must be strictly greater than num_leaders ({num_leaders})")
         if alpha < 0:

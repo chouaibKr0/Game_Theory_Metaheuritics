@@ -118,5 +118,27 @@ class ExperimentConfig:
                     "ema_beta": 0.2,
                 },
             },
+            "HybridControl_Random_K5": {
+                "class": "HybridLeaderRandomAssignmentDE",
+                "kwargs": {
+                    "num_leaders": 5,
+                    "alpha": 0.0,
+                    "f_lead": 0.5,
+                    "mutation_factor": 0.7,
+                    "crossover_rate": 0.8,
+                    "max_br_passes": 1,
+                },
+            },
+            "HybridControl_K1": {
+                "class": "HybridLeaderCrowdingDE",
+                "kwargs": {
+                    "num_leaders": 1,
+                    "alpha": 0.6,
+                    "f_lead": 0.7,
+                    "mutation_factor": 0.7,
+                    "crossover_rate": 0.8,
+                    "max_br_passes": 1,
+                },
+            },
         }
     )

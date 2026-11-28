@@ -28,6 +28,7 @@ from benchmarks.tsp_problems import get_tsp_benchmark
 from optimizers.differential_evolution import DifferentialEvolution
 from optimizers.hybrid_leader_crowding_de import HybridLeaderCrowdingDE
 from optimizers.hybrid_leader_crowding_dynamic_de import HybridLeaderCrowdingDynamicDE
+from optimizers.hybrid_leader_random_de import HybridLeaderRandomAssignmentDE
 from tracking.aim_logger import AimTrackerCallback
 from experiments.configs import ExperimentConfig
 
@@ -36,6 +37,7 @@ OPTIMIZER_CLASSES = {
     "DifferentialEvolution": DifferentialEvolution,
     "HybridLeaderCrowdingDE": HybridLeaderCrowdingDE,
     "HybridLeaderCrowdingDynamicDE": HybridLeaderCrowdingDynamicDE,
+    "HybridLeaderRandomAssignmentDE": HybridLeaderRandomAssignmentDE,
 }
 
 

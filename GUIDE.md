@@ -62,6 +62,8 @@ The experiment runner (`experiments/run_benchmarks.py`) executes independent run
 - `HybridDynamicDE_alpha_0_2`: Dynamic realized-success EMA congestion DE ($\alpha = 0.2, \beta = 0.2$).
 - `HybridDynamicDE_alpha_0_6`: Dynamic realized-success EMA congestion DE ($\alpha = 0.6, \beta = 0.2$).
 - `HybridDynamicDE_alpha_1_0`: Dynamic realized-success EMA congestion DE ($\alpha = 1.0, \beta = 0.2$).
+- `HybridControl_Random_K5`: No-game ablation control ($K=5$ distance-filtered leaders, uniform random follower assignment).
+- `HybridControl_K1`: Single-leader ablation control ($K=1, F_{\text{lead}}=0.7, F=0.7$, reducing to `DE/current-to-best/1`).
 
 ### Execution Examples:
 

@@ -27,6 +27,8 @@ ALGO_COLORS = {
     "HybridDynamicDE_alpha_0_2": "#e377c2",  # Pink
     "HybridDynamicDE_alpha_0_6": "#17becf",  # Cyan
     "HybridDynamicDE_alpha_1_0": "#bcbd22",  # Olive
+    "HybridControl_Random_K5": "#7f7f7f",    # Gray
+    "HybridControl_K1": "#1a1a1a",           # Dark Charcoal
 }
 
 ALGO_STYLES = {
@@ -39,6 +41,8 @@ ALGO_STYLES = {
     "HybridDynamicDE_alpha_0_2": "-",
     "HybridDynamicDE_alpha_0_6": "-",
     "HybridDynamicDE_alpha_1_0": "-",
+    "HybridControl_Random_K5": "--",
+    "HybridControl_K1": ":",
 }
 
 

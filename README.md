@@ -25,7 +25,8 @@ Experimentation hub for the assignment in [Docs/Projet IVM2_2026.pdf](Docs/Proje
 │   ├── base_optimizer.py                 # Abstract BaseOptimizer, callbacks, OptimizationResult
 │   ├── differential_evolution.py         # Baseline DE (rand/1, best/1, current-to-best/1)
 │   ├── hybrid_leader_crowding_de.py      # Static Congestion-Game Hybrid DE (rank-based q_k)
-│   └── hybrid_leader_crowding_dynamic_de.py # Dynamic Congestion-Game Hybrid DE (realized-success EMA q_k^(t))
+│   ├── hybrid_leader_crowding_dynamic_de.py # Dynamic Congestion-Game Hybrid DE (realized-success EMA q_k^(t))
+│   └── hybrid_leader_random_de.py        # No-Game Control (uniform random leader assignment)
 ├── benchmarks/
 │   ├── continuous_functions.py       # Family 1: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Schwefel
 │   └── tsp_problems.py               # Family 2: TSPLIB EUC_2D (eil51, berlin52, st70) via Random-Key encoding
