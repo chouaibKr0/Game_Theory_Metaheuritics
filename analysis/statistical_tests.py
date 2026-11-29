@@ -68,9 +68,9 @@ def compute_wilcoxon_tests(
 ) -> List[Dict[str, Any]]:
     """
     Performs Wilcoxon signed-rank test comparing target algorithms against a baseline.
-    Returns table of p-values and comparison signs:
-      '+': target is significantly better than baseline (p < alpha and target_mean < baseline_mean)
-      '-': target is significantly worse than baseline (p < alpha and target_mean > baseline_mean)
+    Uses signed-rank sum directionality (W+ vs W-) and rank-biserial correlation r_rb:
+      '+': target is significantly better than baseline (p < alpha and W+ > W-)
+      '-': target is significantly worse than baseline (p < alpha and W+ < W-)
       '=': no statistically significant difference (p >= alpha)
     """
     # Extract available dimensions and benchmarks
@@ -93,11 +93,18 @@ def compute_wilcoxon_tests(
 
             # Paired test if equal length, otherwise Mann-Whitney U
             if len(base_data) == len(target_data):
-                diff = target_data - base_data
-                if np.all(diff == 0):
+                d = base_data - target_data  # positive => target < base (target better)
+                d_nz = d[d != 0]
+                if len(d_nz) == 0:
                     p_val = 1.0
                     stat = 0.0
+                    r_rb = 0.0
                 else:
+                    ranks = stats.rankdata(np.abs(d_nz))
+                    w_plus = float(np.sum(ranks[d_nz > 0]))
+                    w_minus = float(np.sum(ranks[d_nz < 0]))
+                    total_rank = len(d_nz) * (len(d_nz) + 1) / 2.0
+                    r_rb = (w_plus - w_minus) / total_rank
                     try:
                         res = stats.wilcoxon(target_data, base_data)
                         stat = float(res.statistic)
@@ -109,12 +116,19 @@ def compute_wilcoxon_tests(
                 res = stats.mannwhitneyu(target_data, base_data)
                 stat = float(res.statistic)
                 p_val = float(res.pvalue)
+                n_prod = len(target_data) * len(base_data)
+                r_rb = (n_prod - 2.0 * stat) / n_prod if n_prod > 0 else 0.0
 
             target_mean = stats_summary[target_key]["mean"]
             base_mean = stats_summary[base_key]["mean"]
 
             if p_val < alpha:
-                sign = "+" if target_mean < base_mean else "-"
+                if r_rb > 0:
+                    sign = "+"
+                elif r_rb < 0:
+                    sign = "-"
+                else:
+                    sign = "="
             else:
                 sign = "="
 
@@ -125,10 +139,13 @@ def compute_wilcoxon_tests(
                 "target": target,
                 "target_mean": target_mean,
                 "target_std": stats_summary[target_key]["std"],
+                "target_median": stats_summary[target_key]["median"],
                 "base_mean": base_mean,
                 "base_std": stats_summary[base_key]["std"],
+                "base_median": stats_summary[base_key]["median"],
                 "p_value": p_val,
                 "statistic": stat,
+                "r_rb": r_rb,
                 "verdict": sign,
             })
 

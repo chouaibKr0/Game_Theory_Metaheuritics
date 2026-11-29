@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Leader-Choice Congestion Games in Differential Evolution:\\
+Formal Modeling, Dimensional Scaling (10D--100D), Statistical Audit, and Ablation Analysis}}
+\author{Chouaib Karballa\\
+\small Master of Science in Visual Computing (MIV), USTHB\\
+\small Course Project: \textit{Th\'{e}orie des jeux dans une M\'{e}taheuristique} (Dr.~Djamila Dahmani)}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Population-based metaheuristics face a persistent tension between rapid exploitation around incumbent optima and diversity preservation in high-dimensional multimodal spaces. This report formalizes, implements, and evaluates \textbf{Hybrid Leader-Crowding Differential Evolution (\texttt{HybridDE})}, an architecture that embeds a \emph{singleton congestion game} inside the mutation step of Differential Evolution (DE) to regulate follower allocation across $K$ spatially filtered leader niches. We study both a \textbf{static rank-quality} formulation (\texttt{HybridDE}) and a \textbf{dynamic realized-success EMA} extension (\texttt{HybridDynamicDE}) designed to test whether a stationary stage game acts merely as a static decorator.
+
+We conduct a 30-run experimental campaign across two problem families---five continuous benchmarks scaled from $10\text{D}$ to $100\text{D}$ and three TSPLIB Traveling Salesman Problem (TSP) instances under Random-Key encoding---augmented by one-factor-at-a-time (OFAT) parameter sensitivity sweeps and dedicated no-game ablation controls (\texttt{HybridControl\_Random\_K5} and \texttt{HybridControl\_K1}). Following a paired nonparametric audit (Wilcoxon signed-rank tests with rank-biserial effect sizes $r_{rb}$ and Holm--Bonferroni correction, plus a methodological fix to a mean-vs.-median sign-inversion bug on $30\text{D}$ Ackley where \texttt{DE/current-to-best/1} wins 27/30 runs), three empirical findings emerge: (i)~a clear \textbf{dimensional scaling crossover} at $50\text{D}$--$100\text{D}$, where greedy DE collapses on Ackley ($3.50$ at $100\text{D}$) and loses reliability on Griewank ($53.3\%$), whereas \texttt{HybridDE} stays near $1.7\times 10^{-4}$ median on $100\text{D}$ Ackley ($\approx 19{,}700\times$ lower median, $p=1.86\times 10^{-9}$), reaches $96.7\%$ success on $100\text{D}$ Griewank at $\alpha=0.2$, and cuts $100\text{D}$ Rosenbrock error nearly in half ($191 \to 102$); (ii)~ablation decomposition showing that multi-leader niching ($K=5$) drives a $96.3\%$ reduction in $50\text{D}$ Rosenbrock standard deviation ($27.2 \to 1.00$), while the static congestion game adds a statistically significant refinement over uniform random assignment in three of four $30\text{D}$/$50\text{D}$ cases after Holm correction ($p_{\text{adj}} \le 0.026$; fourth borderline at $p_{\text{raw}}=0.0175$, $p_{\text{adj}}=0.087$), whereas the dynamic EMA variant collapses entropy and never beats random assignment; and (iii)~a clear negative result on Random-Key TSP and low-dimensional smooth or separable benchmarks, where wall-clock overhead ($+26\%$ to $+63\%$ at $10\text{D}$--$50\text{D}$ and TSP, rising to $+73\%$ to $+108\%$ at $100\text{D}$ for static \texttt{HybridDE}) yields no gain or degrades solution quality.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% 1: STATE OF THE ART
+% ==============================================================================
+\section{State of the Art}
+
+\subsection{Differential Evolution and Host Selection Rationale}
+Introduced by Storn and Price~\cite{storn1997differential}, Differential Evolution (DE) is a stochastic, population-based direct search algorithm designed for continuous optimization over $\mathbb{R}^D$. Maintaining a population $P^{(t)} = \{\mathbf{x}_1^{(t)}, \dots, \mathbf{x}_{NP}^{(t)}\}$ at generation $t$, DE generates candidate trial vectors via scaled vector differences (differential mutation), component-wise recombination (binomial or exponential crossover), and elitist one-to-one greedy selection. As surveyed by Das and Suganthan~\cite{das2011differential}, the exploration--exploitation balance of DE is governed primarily by its mutation base vector and control parameters $(F, CR)$:
+\begin{itemize}[noitemsep]
+    \item \textbf{Exploratory mutation (\texttt{DE/rand/1/bin}):} $\mathbf{v}_i = \mathbf{x}_{r_1} + F(\mathbf{x}_{r_2} - \mathbf{x}_{r_3})$ maintains broad population variance but converges slowly under finite evaluation budgets.
+    \item \textbf{Exploitative mutation (\texttt{DE/best/1/bin} and \texttt{DE/current-to-best/1/bin}):} \texttt{DE/best/1/bin} perturbs the incumbent optimum via $\mathbf{v}_i = \mathbf{x}_{\text{best}} + F(\mathbf{x}_{r_1} - \mathbf{x}_{r_2})$, while \texttt{DE/current-to-best/1/bin} interpolates each individual toward $\mathbf{x}_{\text{best}}$ via $\mathbf{v}_i = \mathbf{x}_i + F(\mathbf{x}_{\text{best}} - \mathbf{x}_i) + F(\mathbf{x}_{r_1} - \mathbf{x}_{r_2})$. Both accelerate local contraction but channel the population toward a single incumbent attractor, risking premature convergence in high-dimensional multimodal landscapes.
+\end{itemize}
+
+\paragraph{Methodological Justification of the Host Metaheuristic.}
+Many nature-inspired metaheuristics (such as Grey Wolf Optimizer or hierarchical sub-swarm variants) hard-code multi-leader social hierarchies directly into metaphor-driven position updates, a practice widely criticized in the evolutionary computation literature for obscuring algorithmic mechanisms behind ungrounded metaphors~\cite{sorensen2015metaheuristics}. Similarly, Particle Swarm Optimization (PSO) couples personal and global attractors with velocity inertia, making it difficult to disentangle strategic leader allocation from momentum dynamics. By contrast, canonical Differential Evolution is mathematically transparent and possesses \emph{no endogenous multi-leader niching mechanism}. Grafting a leader-selection congestion game onto DE's directional mutation therefore provides an analytically clean testbed where the exact marginal contribution of strategic crowding regulation can be isolated via controlled ablations against standard \texttt{DE/current-to-best/1} and uniform random leader assignment.
+
+\subsection{Congestion Games and Exact Potential Games}
+In non-cooperative game theory, \textbf{congestion games}---introduced by Rosenthal~\cite{rosenthal1973class}---model strategic interactions among a finite set of players $\mathcal{N} = \{1, \dots, N\}$ competing over a finite set of shared resources $\mathcal{R}$. Each player $i$ selects a subset of resources $s_i \subseteq \mathcal{R}$, and the payoff associated with resource $k \in \mathcal{R}$ depends solely on the total number of players (load) $n_k(\mathbf{s})$ utilizing that resource.
+
+Rosenthal~\cite{rosenthal1973class} proved that every finite congestion game admits an exact potential function $\Phi(\mathbf{s})$ whose change under any unilateral player deviation equals the exact change in that player's utility. Monderer and Shapley~\cite{monderer1996potential} later established an isomorphism between exact potential games and congestion games, proving that every finite potential game possesses the \emph{Finite Improvement Property} (FIP): any sequence of asynchronous unilateral best-response updates is guaranteed to terminate in finitely many steps at a \textbf{Pure Strategy Nash Equilibrium (PNE)}. In \emph{singleton} congestion games (where each player picks a single resource $k \in \{1, \dots, K\}$), player-specific or resource-weighted payoffs naturally spread load across competing options without central quotas~\cite{milchtaich1996congestion}.
+
+\subsection{Game-Theoretic Hybridizations in Metaheuristics}
+Integrating game-theoretic solution concepts into evolutionary and swarm algorithms has evolved along three primary paradigms in the literature:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Variable-Decomposition Nash Genetic Algorithms (Nash-GA):} Sefrioui and P\'{e}riaux~\cite{sefrioui2000nash} partitioned multi-objective engineering design problems by assigning each objective and decision-variable subset to a separate rational player. Each player runs an independent genetic algorithm while holding opponents' variables fixed, exchanging best strategies across generations to approximate a Nash equilibrium rather than a Pareto front.
+    \item \textbf{Nash Ascendancy Selection in Differential Evolution (Reverse Direction):} Lung and Dumitrescu~\cite{lung2008computing} used DE in the reverse direction---to \emph{compute} Nash equilibria in continuous games---by replacing scalar fitness comparison inside DE with a game-theoretic \emph{Nash ascendancy} dominance relation, preferring candidate profiles from which fewer players have unilateral incentives to deviate.
+    \item \textbf{Evolutionary Game Theory (EGT) for Operator and Swarm Adaptation:} Leboucher et al.~\cite{leboucher2016convergence} integrated evolutionary game theory into PSO to dynamically adapt inertia and social attraction weights, proving theoretical convergence properties while curbing premature swarm collapse. Similarly, Yang~\cite{yang2017game} proposed a game-theory-inspired evolutionary algorithm (\texttt{GameEA}) using payoff-driven interaction rules, while adaptive multi-archive DE variants such as JADE~\cite{zhang2009jade} and crowding-based niching DE~\cite{thomsen2004multimodal} highlight the importance of balancing top-ranked exemplar attraction against population diversity.
+\end{enumerate}
+
+\paragraph{Positioning of Our Contribution.}
+Rather than decomposing problem variables across external players (Nash-GA) or solving an external game via Nash ascendancy, our framework embeds a \textbf{singleton congestion game internally inside DE's mutation guidance step}. Leaders act as shared search resources whose marginal utility decays with follower crowding, yielding a lightweight, scale-invariant diversity regulator with mathematically guaranteed PNE convergence.
+
+% ==============================================================================
+% 2: GAME-THEORETIC MODELING
+% ==============================================================================
+\section{Formal Game-Theoretic Modeling}
+
+\subsection{Niche Leader Construction}
+At each generation $t$, given a population $P^{(t)}$ of size $NP$ with objective values $f(\mathbf{x}_1), \dots, f(\mathbf{x}_{NP})$ (assuming minimization), the algorithm constructs a set of $K$ leader exemplars $\mathcal{L}^{(t)} = \{L_1, \dots, L_K\}$ via \textbf{rank-sorted spatial distance filtering}:
+\begin{enumerate}[noitemsep]
+    \item Sort all population indices in ascending order of fitness $f(\mathbf{x})$.
+    \item Select the global best individual unconditionally as $L_1$.
+    \item Scan the remaining ranked individuals sequentially, accepting candidate $\mathbf{x}$ into $\mathcal{L}^{(t)}$ if and only if its normalized Euclidean distance to every already-selected leader satisfies
+    \begin{equation}
+        \min_{L \in \mathcal{L}^{(t)}} \frac{\|\mathbf{x} - L\|_2}{\|\mathbf{u} - \mathbf{l}\|_2} \ge \delta_{\min},
+    \end{equation}
+    where $\mathbf{l}, \mathbf{u} \in \mathbb{R}^D$ are the search-domain bounds and $\delta_{\min} = 0.05$.
+    \item If fewer than $K$ spatially separated leaders are found (e.g., late in convergence), backfill the remaining slots with the highest-ranked unselected individuals.
+\end{enumerate}
+The remaining $N = NP - K$ non-leader individuals constitute the \textbf{follower} set.
+
+\subsection{Players, Strategies, Payoffs, and Normalization}
+At generation $t$, the follower leader-allocation stage game $\Gamma^{(t)} = (\mathcal{N}, \{S_i\}, \{u_i\})$ is defined as follows:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Players:} The $N = NP - K$ followers, indexed by $i \in \{1, \dots, N\}$.
+    \item \textbf{Pure Strategy Set:} Every follower shares $S_i = \{1, \dots, K\}$, where $s_i = k$ indicates that follower $i$ aligns its mutation toward leader $L_k$.
+    \item \textbf{Congestion Load:} A strategy profile $\mathbf{s} = (s_1, \dots, s_N) \in \{1, \dots, K\}^N$ induces a follower load on each leader $k$:
+    \begin{equation}
+        n_k(\mathbf{s}) = \sum_{j=1}^{N} \mathbb{I}(s_j = k).
+    \end{equation}
+    When follower $i$ evaluates a unilateral deviation to strategy $k$, the effective load is $\tilde{n}_k(k, \mathbf{s}_{-i}) = n_k(\mathbf{s}_{-i}) + 1$ if $k \neq s_i$, and $n_k(\mathbf{s})$ if $k = s_i$.
+    \item \textbf{Payoff Normalization (Static vs.~Dynamic):}
+    \begin{enumerate}[noitemsep]
+        \item \emph{Static Rank-Quality (\texttt{HybridDE}):} To eliminate any dependence on objective magnitude or problem dimension, each leader $k$ is ranked among the $K$ leaders ($r_k \in \{1,\dots,K\}$, $r_k=1$ best) and assigned a dimensionless quality:
+        \begin{equation}
+            q_k = \frac{K - r_k + 1}{K} \in \left[\frac{1}{K}, 1\right].
+        \end{equation}
+        \item \emph{Dynamic Realized-Success EMA (\texttt{HybridDynamicDE}):} Warm-started at $t=1$ with static rank qualities, $q_k^{(t)}$ tracks an Exponential Moving Average (EMA) of leader $k$'s realized follower improvement rate $\text{sr}_k^{(t)}$ (the fraction of leader $k$'s followers whose trial vectors replaced their parents):
+        \begin{equation}
+            q_k^{(t+1)} = \max\!\left(\epsilon,\; (1 - \beta)\, q_k^{(t)} + \beta\, \text{sr}_k^{(t)}\right), \qquad \beta = 0.2,\; \epsilon = 10^{-6}.
+        \end{equation}
+        Leaders receiving zero followers at generation $t$ retain their previous $q_k^{(t)}$.
+    \end{enumerate}
+    \item \textbf{Congestion-Penalized Utility:} In both variants, follower $i$'s payoff is bounded in $(0,1]$:
+    \begin{equation}
+        u_i(k, \mathbf{s}_{-i}) = \frac{q_k}{1 + \alpha \, \tilde{n}_k(k, \mathbf{s}_{-i})},
+    \end{equation}
+    where $\alpha \ge 0$ governs congestion sensitivity. At $\alpha = 0$, crowding is unpenalized and all followers collapse onto $L_1$.
+\end{itemize}
+
+\subsection{Solution Concept, Exact Potential, and the ``Static Decorator'' Hypothesis}
+
+\begin{proposition}[PNE Existence and Best-Response Convergence]
+For any positive leader qualities $(q_1, \dots, q_K) \in \mathbb{R}_{>0}^K$ and congestion sensitivity $\alpha \ge 0$, the stage game $\Gamma^{(t)}$ is an exact potential game with Rosenthal potential
+\begin{equation}
+    \Phi(\mathbf{s}) = \sum_{k=1}^{K} \sum_{m=1}^{n_k(\mathbf{s})} \frac{q_k}{1 + \alpha \, m}.
+\end{equation}
+Consequently, asynchronous best-response updates $s_i^{\mathrm{new}} = \arg\max_{k} u_i(k, \mathbf{s}_{-i})$ strictly increase $\Phi(\mathbf{s})$ upon every deviation and converge in finite steps to a Pure Strategy Nash Equilibrium (PNE).
+\end{proposition}
+\begin{proof}
+Suppose follower $i$ unilaterally deviates from $k = s_i$ to $k' \neq k$. Only the loads of leaders $k$ and $k'$ change, by $-1$ and $+1$ respectively. Therefore,
+\[
+\Phi(k', \mathbf{s}_{-i}) - \Phi(k, \mathbf{s}_{-i})
+= \frac{q_{k'}}{1 + \alpha(n_{k'}(\mathbf{s}_{-i}) + 1)} - \frac{q_k}{1 + \alpha n_k(\mathbf{s})}
+= u_i(k', \mathbf{s}_{-i}) - u_i(k, \mathbf{s}_{-i}).
+\]
+Since $\{1, \dots, K\}^N$ is finite and $\Phi$ strictly increases on every improving deviation, no improvement cycle can exist and best-response dynamics terminate at a PNE~\cite{rosenthal1973class,monderer1996potential}.
+\end{proof}
+
+\begin{proposition}[Equilibrium Saturation under Static Rank Qualities]
+Under static rank qualities $q_k = (K - k + 1)/K$ for $k=1,\dots,K$, the PNE load vector $\mathbf{n}^*(\alpha)$ depends exclusively on $(N, K, \alpha)$ and is invariant across generations and objective landscapes. As $\alpha \to \infty$, equilibrium proportions converge to the rank-proportional limit $p_k^\infty = q_k / \sum_{j=1}^K q_j = 2(K-k+1)/[K(K+1)]$, strictly below the uniform entropy ceiling $\ln K$.
+\end{proposition}
+
+For our benchmark configuration ($NP = 50, K = 5, N = 45$), Proposition~2 predicts exact discrete PNE loads (Figure~\ref{fig:eq_saturation}):
+\begin{itemize}[noitemsep]
+    \item $\alpha = 0.0$: $\mathbf{n}^* = [45, 0, 0, 0, 0]$, Shannon entropy $H = 0.000$ nats (total collapse onto $L_1$).
+    \item $\alpha = 0.2$: $\mathbf{n}^* = [18, 14, 9, 4, 0]$, $H = 1.267$ nats ($L_5$ receives zero followers).
+    \item $\alpha = 0.6$ and $\alpha = 1.0$: \emph{identical} discrete equilibrium $\mathbf{n}^* = [16, 13, 9, 5, 2]$ ($35.6\%, 28.9\%, 20.0\%, 11.1\%, 4.4\%$), $H = 1.431$ nats.
+    \item $\alpha = 2.0$: $\mathbf{n}^* = [16, 12, 9, 6, 2]$, $H = 1.449$ nats, approaching the static rank-proportional ceiling $H_\infty = 1.490 < \ln 5 = 1.609$ nats.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig1_equilibrium_saturation.png}
+    \caption{Analytical characterization of the static singleton congestion game ($N=45, K=5$). \textbf{A:} Exact discrete Nash equilibrium follower counts across leaders $L_1 \dots L_5$. \textbf{B:} Follower load Shannon entropy $H(\mathbf{p}^*)$ saturates rapidly above $\alpha=0.6$ toward the static rank ceiling $H_\infty = 1.490$ nats, explaining why $\alpha=0.6$ and $\alpha=1.0$ yield identical equilibria and motivating both our ablation controls and the dynamic EMA extension.}
+    \label{fig:eq_saturation}
+\end{figure}
+
+\paragraph{Motivating the Ablations and Dynamic Extension (Falsifying the ``Decorator'' Hypothesis).}
+Proposition~2 exposes an immediate methodological risk: because the static stage game outputs the exact same load ratio at every generation, a skeptic could legitimately ask whether the congestion game is merely a \emph{static decorator} that adds overhead without doing anything beyond multi-leader niching. To test this rigorously, our experimental design incorporates two targeted mechanisms:
+\begin{enumerate}[noitemsep]
+    \item \textbf{No-Game Ablation Controls:} \texttt{HybridControl\_Random\_K5} preserves the exact $K=5$ distance-filtered leaders and mutation equation but replaces the best-response solver with uniform random assignment ($s_i \sim \text{Uniform}\{1,\dots,K\}$, $H \approx 1.609$), while \texttt{HybridControl\_K1} removes multi-leader niching altogether ($K=1$).
+    \item \textbf{Dynamic Realized-Success Game (\texttt{HybridDynamicDE}):} Replaces static ranks with non-stationary EMA feedback $q_k^{(t)}$ so that strategy proportions evolve endogenously over the run.
+\end{enumerate}
+
+\paragraph{Why a Singleton Congestion Game Fits This Optimization Problem.}
+Embedding a congestion game into DE directly addresses premature collapse onto a single best individual: without crowding penalties, all followers converge toward $L_1$ and lose basin diversity. Formally, the congestion term $(1 + \alpha \tilde{n}_k)^{-1}$ models search-effort dilution and redundant sampling when too many followers crowd the same leader niche. Because the stage game is an exact potential game (Proposition~1), a pure Nash equilibrium is guaranteed to exist and is reached via lightweight asynchronous best-response passes, while naturally exposing interpretable game-theoretic observables (follower load shares $p_k^{(t)}$, Shannon entropy $H^{(t)}$, and strategy switches) for runtime diagnosis.
+
+\subsection{Concrete Modification to Differential Evolution}
+Once the PNE profile $\mathbf{s}$ is computed via up to $M = 10$ randomized asynchronous best-response passes (warm-started from the previous generation's strategies), each follower $i$ mutates toward its assigned leader $L_{s_i}$:
+\begin{equation}
+    \mathbf{v}_i = \mathbf{x}_i + F_{\text{lead}}\left(L_{s_i} - \mathbf{x}_i\right) + F\left(\mathbf{x}_{r_1} - \mathbf{x}_{r_2}\right),
+\end{equation}
+where $r_1, r_2$ are distinct indices sampled from the population excluding $i$ and $L_{s_i}$. Leaders themselves evolve via \texttt{DE/current-to-best/1} mutation (using step size $F$, with $r_1, r_2$ sampled excluding the leader and $\mathbf{x}_{\text{best}}$). After bound clipping and standard binomial crossover ($CR$), greedy selection ($\le$) retains improvements across all $NP$ individuals (Figure~\ref{alg:hybridde}).
+
+\begin{figure}[htbp]
+\centering
+\fbox{\begin{minipage}{0.95\textwidth}
+\small
+\textbf{Algorithm 1: Hybrid Leader-Crowding Differential Evolution (\texttt{HybridDE} / \texttt{HybridDynamicDE})}\\[3pt]
+\hrule\vspace{4pt}
+\textbf{Input:} Objective $f$, bounds $[\mathbf{l},\mathbf{u}]$, $NP$, $K$, $\alpha$, $F_{\text{lead}}$, $F$, $CR$, $M$, $\delta_{\min}$ (and $\beta, \epsilon$ if dynamic).
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt, topsep=3pt]
+    \item Initialize $P^{(0)}$ uniformly in $[\mathbf{l},\mathbf{u}]$; evaluate $f(P^{(0)})$; set $t \gets 0$.
+    \item \textbf{while} evaluations $< \text{max\_evals}$ \textbf{do}
+    \item \quad $t \gets t + 1$; select $K$ leaders $\mathcal{L}^{(t)}$ via rank-sorted distance filtering ($\delta_{\min}=0.05$); assign $N=NP-K$ followers.
+    \item \quad Compute leader qualities $q_k$: static rank $(K-r_k+1)/K$, or dynamic EMA $q_k^{(t)}$ (warm-started at $t=1$ from static ranks).
+    \item \quad Execute up to $M$ randomized asynchronous best-response passes maximizing $u_i(k,\mathbf{s}_{-i}) = \frac{q_k}{1+\alpha\tilde{n}_k}$ until zero switches (exact PNE).
+    \item \quad \textbf{for} each follower $i$ with assigned leader $L_{s_i}$ \textbf{do}: sample distinct $r_1, r_2 \notin \{i, L_{s_i}\}$; set $\mathbf{v}_i \gets \mathrm{clip}(\mathbf{x}_i + F_{\text{lead}}(L_{s_i}-\mathbf{x}_i) + F(\mathbf{x}_{r_1}-\mathbf{x}_{r_2}))$; apply binomial crossover ($CR$) to form $\mathbf{u}_i$; evaluate $f(\mathbf{u}_i)$.
+    \item \quad \textbf{for} each leader $L_k$ \textbf{do}: sample distinct $r_1, r_2 \notin \{L_k, \text{best}\}$; mutate via \texttt{DE/current-to-best/1} with factor $F$, clip, apply binomial crossover ($CR$), and evaluate.
+    \item \quad Apply greedy selection ($f(\mathbf{u}_j) \le f(\mathbf{x}_j)$) across all $NP$ individuals.
+    \item \quad \textbf{if} dynamic variant \textbf{then} update $q_k^{(t+1)} \gets \max(\epsilon, (1-\beta)q_k^{(t)} + \beta \cdot \text{sr}_k^{(t)})$ from realized follower replacement rates (leaders with $n_k=0$ keep $q_k^{(t)}$).
+    \item \textbf{end while}
+\end{enumerate}
+\end{minipage}}
+\caption{Pseudocode of the Static and Dynamic Congestion-Game Differential Evolution loop.}
+\label{alg:hybridde}
+\end{figure}
+
+% ==============================================================================
+% 3: IMPLEMENTATION ARCHITECTURE
+% ==============================================================================
+\section{Software Architecture and Dependencies}
+
+The entire experimental platform (\texttt{TJ-Metaheuristics}) is implemented in \textbf{Python 3.11} using a modular architecture that separates base metaheuristics, game-theoretic components, benchmark suites, and statistical pipelines:
+\begin{itemize}[noitemsep]
+    \item \texttt{optimizers/}: \texttt{base\_optimizer.py} (abstract interface, evaluation accounting, diversity metrics), \texttt{differential\_evolution.py} (\texttt{rand/1/bin}, \texttt{best/1/bin}, \texttt{current-to-best/1/bin}, \texttt{rand/2/bin}), \texttt{hybrid\_leader\_crowding\_de.py} (static congestion game), \texttt{hybrid\_leader\_crowding\_dynamic\_de.py} (dynamic EMA congestion game), and \texttt{hybrid\_leader\_random\_de.py} (no-game uniform random ablation control).
+    \item \texttt{benchmarks/}: \texttt{continuous\_functions.py} (vectorized Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Schwefel) and \texttt{tsp\_problems.py} (offline embedded TSPLIB \texttt{EUC\_2D} coordinates and distance matrices for \texttt{eil51}, \texttt{berlin52}, and \texttt{st70} using Random-Key decoding via \texttt{np.argsort} with mergesort~\cite{bean1994genetic}).
+    \item \texttt{experiments/}: \texttt{configs.py} (centralized hyperparameters), \texttt{run\_benchmarks.py} (parallel multi-core 30-run orchestrator with shared deterministic seeds \texttt{1001..1030}), and \texttt{run\_sensitivity.py} (OFAT sweeps).
+    \item \texttt{analysis/} and \texttt{tracking/}: \texttt{statistical\_tests.py}, \texttt{plot\_generators.py}, \texttt{generate\_reports.py}, and optional \texttt{aim\_logger.py}.
+\end{itemize}
+
+\paragraph{Justification of External Libraries.}
+Beyond the Python standard library and \textbf{NumPy} ($\ge 1.24.0$, vectorized array operations), three libraries are used: \textbf{SciPy} ($\ge 1.10.0$) for exact paired Wilcoxon signed-rank and Mann--Whitney tests~\cite{wilcoxon1945individual}, \textbf{Matplotlib} ($\ge 3.7.0$) for programmatic visualization following Wilke~\cite{wilke2019fundamentals}, and \textbf{Aim} ($\ge 3.24.0$, optional run-tracking callback, bypassable via \texttt{--disable-aim}).
+
+% ==============================================================================
+% 4: EXPERIMENTAL PROTOCOL & RESULTS
+% ==============================================================================
+\section{Experimental Protocol and Results}
+
+\subsection{Experimental Protocol and Statistical Audit}
+\begin{itemize}[noitemsep]
+    \item \textbf{Family 1 (Continuous Scaling Study):} Sphere, Rosenbrock, Rastrigin, Ackley, and Griewank across $D \in \{10, 30, 50, 100\}$. Success tolerances (defined in \texttt{continuous\_functions.py}): $|f(\mathbf{x})-f^*| \le 10^{-4}$ on Rastrigin, Ackley, and Griewank; $10^{-5}$ on Sphere; and $10^{-3}$ on Rosenbrock.
+    \item \textbf{Family 2 (Combinatorial Optimization --- TSP):} Classic TSPLIB~\cite{reinelt1991tsplib} \texttt{EUC\_2D} instances \texttt{eil51} ($D=51$, opt $= 426$), \texttt{berlin52} ($D=52$, opt $= 7542$), and \texttt{st70} ($D=70$, opt $= 675$), encoded via Random Keys $\mathbf{x} \in [0,1]^D \mapsto \mathrm{argsort}(\mathbf{x})$ (using deterministic mergesort)~\cite{bean1994genetic}. Success threshold: relative gap $\le 25\%$.
+    \item \textbf{Replications and Budget:} 30 independent runs per configuration with paired seeds (\texttt{1001..1030}), population size $NP = 50$, and evaluation budget $\text{max\_evals} = 1000 \times D$ ($10\text{k}, 30\text{k}, 50\text{k}, 100\text{k}$ evaluations for continuous; $51\text{k}, 52\text{k}, 70\text{k}$ for TSP).
+    \item \textbf{Hyperparameters:} \texttt{DE\_rand\_1\_bin} ($F=0.8, CR=0.9$); \texttt{DE\_best\_1\_bin} and \texttt{DE\_current\_to\_best} ($F=0.7, CR=0.8$); \texttt{HybridDE} and \texttt{HybridDynamicDE} ($K=5$, $\alpha \in \{0.2, 0.6, 1.0\}$, $F_{\text{lead}}=0.5$, $F=0.7$, $CR=0.8$, $M=10$, $\delta_{\min}=0.05$, plus $\beta=0.2$ for dynamic); \texttt{HybridControl\_Random\_K5} ($K=5, F_{\text{lead}}=0.5, F=0.7, CR=0.8$); and \texttt{HybridControl\_K1} ($K=1, F_{\text{lead}}=0.7, F=0.7, CR=0.8$).
+    \item \textbf{Fair Baseline and Audited Nonparametric Testing:} Under a $1000 \times D$ budget, exploratory \texttt{DE/rand/1/bin} fails to converge even on $10\text{D}$ Sphere ($0\%$ success), making victories over it uninformative. Our primary fair baseline is therefore \textbf{\texttt{DE/current-to-best/1}}, which shares the directional update form and $(F=0.7, CR=0.8)$. For statistical inference~\cite{derrac2011practical}, all paired Wilcoxon signed-rank tests~\cite{wilcoxon1945individual} use true signed-rank sum directionality ($W^+$ vs.~$W^-$) and rank-biserial effect sizes $r_{rb} = (W^+ - W^-)/[n(n+1)/2] \in [-1, +1]$ (overriding the naive \texttt{target\_mean < base\_mean} check originally in \texttt{analysis/statistical\_tests.py}, now patched in the repository). Tables~\ref{tab:cont_10_30}, \ref{tab:cont_50}, \ref{tab:cont_100}, and~\ref{tab:tsp} report raw two-sided Wilcoxon $p$-values per comparison, while the ablation audit (Table~\ref{tab:ablation}) applies Holm--Bonferroni correction~\cite{holm1979simple} across the 7 unique tested pairs per case.
+\end{itemize}
+
+\subsection{Continuous Benchmarks: Low-to-Medium Dimensions (10D and 30D)}
+Table~\ref{tab:cont_10_30} summarizes the 10D and 30D holistic dynamic study. Against the fair baseline \texttt{DE/current-to-best/1}, the results are predominantly negative in low and moderate dimensions:
+\begin{itemize}[noitemsep]
+    \item At \textbf{10D}, \texttt{DE/current-to-best/1} achieves $100\%$ success on Ackley ($2.81\times 10^{-6}$) and Sphere ($9.59\times 10^{-14}$) and significantly beats every hybrid variant on Ackley, Sphere, Rosenbrock, and Griewank ($p \le 7.61\times 10^{-3}$). On Rastrigin, greedy \texttt{DE/best/1/bin} ($11.6$) dominates all directional variants ($\approx 30\text{--}33$).
+    \item At \textbf{30D}, \texttt{DE/current-to-best/1} remains significantly better on Sphere, Rosenbrock, and Rastrigin, and statistically equivalent on Griewank ($p \in [0.058, 0.887]$).
+    \item \textbf{Statistical Artifact Discovered on 30D Ackley:} The repository's automated script (\texttt{analysis/statistical\_tests.py}) computes a two-sided Wilcoxon $p$-value ($p = 2.02\times 10^{-3}$) and assigns the verdict sign via \texttt{target\_mean < base\_mean}. Because \texttt{DE/current-to-best/1} beats \texttt{HybridDE} by three orders of magnitude in \textbf{27 of 30 runs} (median $1.39\times 10^{-7}$ vs.~$5.77\times 10^{-4}$), the true signed-rank sum strongly favors the baseline ($W_{\text{hyb}} = 87.0 < W_{\text{base}} = 378.0$, $r_{rb} = -0.626$). Only 3 trapped runs ($\approx 1.1$) inflate the baseline mean to $0.114$, causing the naive script to invert the sign from \texttt{-} to \texttt{+}.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Continuous benchmark results at $D=10$ and $D=30$ (30 runs, $1000\times D$ evaluations). Corrected Wilcoxon verdicts and raw $p$-values ($p_{\text{raw}}$) are evaluated against \texttt{DE/current-to-best/1} using rank-sum directionality.}
+\label{tab:cont_10_30}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllccccccl@{}}
+\toprule
+Dim & Bench. & Algorithm & Best & Mean $\pm$ Std & Median & Succ. & AUC & Time(s) & vs.~\texttt{DE/ctb} ($p_{\text{raw}}$) \\
+\midrule
+10 & Ackley & \texttt{DE/current-to-best} & 8.17e-07 & \textbf{2.81e-06 $\pm$ 1.24e-06} & 2.59e-06 & \textbf{100.0\%} & 0.117 & 1.32 & --- \\
+10 & Ackley & \texttt{DE/rand/1/bin} & 3.31e+00 & 4.12e+00 $\pm$ 4.89e-01 & 4.12e+00 & 0.0\% & 0.559 & 1.30 & $-$ \\
+10 & Ackley & \texttt{HybridDE ($\alpha=0.6$)} & 2.44e-04 & 4.57e-04 $\pm$ 1.49e-04 & 4.57e-04 & 0.0\% & 0.165 & 1.96 & $-$ ($1.9\text{e-}9$) \\
+10 & Ackley & \texttt{HybridDynDE ($\alpha=0.6$)} & 2.26e-04 & 5.53e-04 $\pm$ 1.62e-04 & 5.58e-04 & 0.0\% & 0.166 & 2.23 & $-$ ($1.9\text{e-}9$) \\
+\addlinespace[2pt]
+10 & Rosenb. & \texttt{DE/current-to-best} & 1.42e-02 & \textbf{6.37e-01 $\pm$ 7.59e-01} & 4.77e-01 & 0.0\% & 0.022 & 1.31 & --- \\
+10 & Rosenb. & \texttt{HybridDE ($\alpha=0.6$)} & 9.78e-01 & 2.57e+00 $\pm$ 8.29e-01 & 2.54e+00 & 0.0\% & 0.028 & 1.96 & $-$ ($6.9\text{e-}7$) \\
+10 & Rosenb. & \texttt{HybridDynDE ($\alpha=0.6$)} & 1.33e+00 & 2.68e+00 $\pm$ 6.91e-01 & 2.72e+00 & 0.0\% & 0.029 & 2.21 & $-$ ($2.6\text{e-}7$) \\
+\addlinespace[2pt]
+10 & Rastrig. & \texttt{DE/best/1/bin} & 4.97e+00 & \textbf{1.16e+01 $\pm$ 8.18e+00} & 9.02e+00 & 0.0\% & 0.334 & 1.23 & $+$ \\
+10 & Rastrig. & \texttt{DE/current-to-best} & 2.20e+01 & 3.04e+01 $\pm$ 4.21e+00 & 3.03e+01 & 0.0\% & 0.365 & 1.29 & --- \\
+10 & Rastrig. & \texttt{HybridDE ($\alpha=0.6$)} & 1.70e+01 & 3.07e+01 $\pm$ 4.58e+00 & 3.14e+01 & 0.0\% & 0.382 & 1.84 & $=$ ($0.935$) \\
+10 & Rastrig. & \texttt{HybridDynDE ($\alpha=0.6$)} & 2.33e+01 & 3.31e+01 $\pm$ 4.72e+00 & 3.25e+01 & 0.0\% & 0.399 & 2.03 & $-$ ($0.045$) \\
+\addlinespace[2pt]
+10 & Sphere & \texttt{DE/current-to-best} & 1.20e-14 & \textbf{9.59e-14 $\pm$ 6.78e-14} & 8.12e-14 & 100.0\% & 0.032 & 1.12 & --- \\
+10 & Sphere & \texttt{HybridDE ($\alpha=0.6$)} & 5.15e-10 & 1.40e-09 $\pm$ 8.77e-10 & 1.11e-09 & 100.0\% & 0.039 & 1.67 & $-$ ($1.9\text{e-}9$) \\
+\midrule
+30 & Ackley & \texttt{DE/current-to-best} & 6.05e-08 & 1.14e-01 $\pm$ 3.53e-01 & \textbf{1.39e-07} & \textbf{90.0\%} & 0.111 & 3.17 & --- \\
+30 & Ackley & \texttt{HybridDE ($\alpha=0.6$)} & 3.61e-04 & 6.41e-04 $\pm$ 2.09e-04 & 5.77e-04 & 0.0\% & 0.179 & 4.88 & \textbf{$-$*} ($2.0\text{e-}3$) \\
+30 & Ackley & \texttt{HybridDynDE ($\alpha=0.6$)} & 4.79e-04 & 7.94e-04 $\pm$ 2.29e-04 & 7.60e-04 & 0.0\% & 0.180 & 5.57 & \textbf{$-$*} ($2.0\text{e-}3$) \\
+\addlinespace[2pt]
+30 & Griew. & \texttt{DE/current-to-best} & 3.91e-14 & 8.04e-03 $\pm$ 9.64e-03 & 7.40e-03 & 46.7\% & 0.024 & 3.22 & --- \\
+30 & Griew. & \texttt{HybridDE ($\alpha=0.2$)} & 1.01e-06 & 1.60e-02 $\pm$ 6.07e-02 & 2.06e-05 & \textbf{80.0\%} & 0.038 & 4.93 & $=$ ($0.092$) \\
+30 & Griew. & \texttt{HybridDE ($\alpha=0.6$)} & 1.40e-06 & 2.49e-02 $\pm$ 9.01e-02 & 5.52e-05 & 53.3\% & 0.038 & 4.96 & $=$ ($0.887$) \\
+\addlinespace[2pt]
+30 & Rosenb. & \texttt{DE/current-to-best} & 4.89e+00 & \textbf{1.67e+01 $\pm$ 4.49e+00} & 1.74e+01 & 0.0\% & 0.016 & 3.58 & --- \\
+30 & Rosenb. & \texttt{HybridDE ($\alpha=0.6$)} & 1.98e+01 & 2.14e+01 $\pm$ 8.17e-01 & 2.13e+01 & 0.0\% & 0.026 & 5.03 & $-$ ($3.9\text{e-}7$) \\
+\addlinespace[2pt]
+30 & Rastrig. & \texttt{DE/best/1/bin} & 2.71e+01 & \textbf{5.01e+01 $\pm$ 1.81e+01} & 4.74e+01 & 0.0\% & 0.361 & 3.31 & $+$ \\
+30 & Rastrig. & \texttt{DE/current-to-best} & 1.57e+02 & 1.84e+02 $\pm$ 1.33e+01 & 1.88e+02 & 0.0\% & 0.497 & 3.57 & --- \\
+30 & Rastrig. & \texttt{HybridDE ($\alpha=0.6$)} & 1.68e+02 & 1.93e+02 $\pm$ 1.06e+01 & 1.93e+02 & 0.0\% & 0.528 & 4.52 & $-$ ($0.033$) \\
+\bottomrule
+\multicolumn{10}{@{}p{0.96\textwidth}@{}}{\scriptsize *Sign-inversion audit: naive mean-comparison flagged \texttt{+} on 30D Ackley, whereas true paired rank-sum favors \texttt{DE/ctb} in 27/30 runs ($r_{rb}=-0.626$).}
+\end{tabular}
+\end{table}
+
+\subsection{Dimensional Scaling to High Dimensions: 50D and 100D Results}
+Recognizing that \texttt{HybridDE} behaves as a diversity-preserving explorer rather than an aggressive local exploiter, we scaled the continuous suite to $D=50$ ($50{,}000$ evaluations) and $D=100$ ($100{,}000$ evaluations). Tables~\ref{tab:cont_50} and~\ref{tab:cont_100} and Figures~\ref{fig:scaling_10d_100d}--\ref{fig:dist_100d} confirm a sharp \textbf{dimensional crossover}:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Ackley Collapse vs.~Stability ($\approx 19{,}700\times$ Median Gain at 100D):} Whereas \texttt{DE/current-to-best/1} wins 90\% of runs at $30\text{D}$, its trapping rate jumps to $66.7\%$ at $50\text{D}$ (median $1.21$) and \textbf{$100\%$ at $100\text{D}$} (median $3.40$, mean $3.50$, best $2.68$). \texttt{DE/best/1/bin} fails even harder ($100\text{D}$ mean $5.04$), and \texttt{DE/rand/1/bin} stagnates at $10.6$. Conversely, all static and dynamic hybrids avoid local trapping across every single run at $50\text{D}$ and $100\text{D}$, converging to medians of $1.69\text{--}2.14 \times 10^{-4}$ at $100\text{D}$ ($r_{rb} = +1.00$, $p_{\text{raw}} = 1.86\times 10^{-9}$, $p_{\text{adj}} = 1.49\times 10^{-8}$).
+    \item \textbf{Griewank Reliability Scaling ($53.3\% \to 96.7\%$ at 100D):} As dimension increases, the product-coupled local minima of Griewank trap \texttt{DE/current-to-best/1} in nearly half of all runs ($53.3\%$ success at both $50\text{D}$ and $100\text{D}$). The best static congestion setting ($\alpha=0.2$) reaches $100\%$ ($30/30$) success at $50\text{D}$ and \textbf{$96.7\%$ ($29/30$) at $100\text{D}$} (Fisher's exact test on success rates: $p = 1.68\times 10^{-5}$ at $50\text{D}$ and $p = 1.70\times 10^{-4}$ at $100\text{D}$), while $\alpha=0.6$ achieves $86.7\%$ ($50\text{D}$) and $90.0\%$ ($100\text{D}$). Note that under continuous fitness values alone, the borderline raw Wilcoxon $p$-values ($p_{\text{raw}} = 0.047$ at $50\text{D}$ and $p_{\text{raw}} = 0.0497$ at $100\text{D}$) do not survive 8-comparison Holm adjustment ($p_{\text{adj}} = 0.348$ at $100\text{D}$) because the $53.3\%$ of baseline runs that avoid trapping reach $10^{-10}$--$10^{-13}$.
+    \item \textbf{Rosenbrock Narrow Valley Tracking:} Between $30\text{D}$ and $50\text{D}$, greedy baselines begin stalling prematurely along Rosenbrock's curved ridge ($50\text{D}$ mean $65.9 \pm 33.5$; $100\text{D}$ mean $191 \pm 56.8$). At $100\text{D}$, \texttt{HybridDE\_alpha\_0\_6} nearly halves the mean error to \textbf{$102 \pm 20.1$} (median $94.1$ vs.~$183$, $r_{rb} = +0.98$, $p_{\text{raw}} = 1.30\times 10^{-8}$).
+    \item \textbf{Honest Boundaries on Separable Rastrigin and Unimodal Sphere:} Even at $100\text{D}$, the hybrids lose severely on separable Rastrigin ($\approx 877\text{--}886$ vs.~\texttt{DE/current-to-best} median $174$ and \texttt{DE/best/1} median $289$, $r_{rb}=-1.00$) because Euclidean distance niching does not exploit coordinate-wise separability. On unimodal $100\text{D}$ Sphere, all directed methods hit $100\%$ success, but \texttt{DE/current-to-best/1} achieves four orders of magnitude tighter local precision ($1.18\times 10^{-13}$ vs.~$1.20\times 10^{-9}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{High-dimensional continuous results at $D=50$ (30 runs, $50{,}000$ evaluations). Raw two-sided Wilcoxon $p$-values are reported against \texttt{DE/current-to-best/1} (Griewank $p_{\text{raw}}=0.047$ is borderline and would not survive table-wide Holm adjustment).}
+\label{tab:cont_50}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccccl@{}}
+\toprule
+Bench. & Algorithm & Best & Mean $\pm$ Std & Median & Succ. & AUC & Time(s) & vs.~\texttt{DE/ctb} ($p_{\text{raw}}$) \\
+\midrule
+Ackley & \texttt{DE/best/1/bin} & 9.79e-07 & 1.72e+00 $\pm$ 8.31e-01 & 1.87e+00 & 13.3\% & 0.179 & 5.17 & $-$ \\
+Ackley & \texttt{DE/current-to-best} & 3.04e-08 & 9.38e-01 $\pm$ 7.32e-01 & 1.21e+00 & 33.3\% & 0.135 & 5.43 & --- \\
+Ackley & \texttt{HybridDE ($\alpha=0.2$)} & 1.99e-04 & \textbf{3.27e-04 $\pm$ 7.54e-05} & \textbf{3.20e-04} & 0.0\% & 0.169 & 8.01 & $+$ ($9.9\text{e-}5$) \\
+Ackley & \texttt{HybridDE ($\alpha=0.6$)} & 2.14e-04 & 4.10e-04 $\pm$ 1.17e-04 & 4.11e-04 & 0.0\% & 0.173 & 7.78 & $+$ ($9.9\text{e-}5$) \\
+Ackley & \texttt{HybridDynDE ($\alpha=0.6$)} & 3.34e-04 & 5.78e-04 $\pm$ 1.59e-04 & 5.47e-04 & 0.0\% & 0.180 & 8.84 & $+$ ($9.9\text{e-}5$) \\
+\addlinespace[2pt]
+Griew. & \texttt{DE/current-to-best} & 3.54e-14 & 7.87e-03 $\pm$ 1.10e-02 & \textbf{1.89e-13} & 53.3\% & 0.020 & 5.19 & --- \\
+Griew. & \texttt{HybridDE ($\alpha=0.2$)} & 4.68e-07 & \textbf{4.03e-06 $\pm$ 6.30e-06} & 1.89e-06 & \textbf{100.0\%} & 0.036 & 7.82 & $+$ ($0.047$) \\
+Griew. & \texttt{HybridDE ($\alpha=0.6$)} & 6.93e-07 & 6.68e-03 $\pm$ 3.24e-02 & 2.85e-06 & 86.7\% & 0.037 & 7.93 & $=$ ($0.119$) \\
+Griew. & \texttt{HybridDynDE ($\alpha=1.0$)} & 1.25e-06 & 8.89e-06 $\pm$ 1.18e-05 & 6.23e-06 & \textbf{100.0\%} & 0.038 & 8.87 & $+$ ($0.047$) \\
+\addlinespace[2pt]
+Rosenb. & \texttt{DE/current-to-best} & 2.75e+01 & 6.59e+01 $\pm$ 3.35e+01 & 4.39e+01 & 0.0\% & 0.012 & 5.96 & --- \\
+Rosenb. & \texttt{HybridDE ($\alpha=0.6$)} & 3.80e+01 & \textbf{4.16e+01 $\pm$ 1.44e+00} & \textbf{4.16e+01} & 0.0\% & 0.026 & 9.13 & $+$ ($2.0\text{e-}3$) \\
+Rosenb. & \texttt{HybridDynDE ($\alpha=0.6$)} & 3.89e+01 & 4.20e+01 $\pm$ 1.52e+00 & 4.17e+01 & 0.0\% & 0.026 & 9.37 & $+$ ($0.020$) \\
+\addlinespace[2pt]
+Rastrig. & \texttt{DE/best/1/bin} & 4.58e+01 & \textbf{1.02e+02 $\pm$ 2.86e+01} & 9.85e+01 & 0.0\% & 0.309 & 4.56 & $+$ \\
+Rastrig. & \texttt{DE/current-to-best} & 3.10e+02 & 3.63e+02 $\pm$ 2.01e+01 & 3.63e+02 & 0.0\% & 0.531 & 4.84 & --- \\
+Rastrig. & \texttt{HybridDE ($\alpha=0.6$)} & 3.30e+02 & 3.87e+02 $\pm$ 1.67e+01 & 3.88e+02 & 0.0\% & 0.566 & 7.45 & $-$ ($2.8\text{e-}6$) \\
+\addlinespace[2pt]
+Sphere & \texttt{DE/current-to-best} & 6.85e-18 & \textbf{1.86e-16 $\pm$ 2.26e-16} & 8.39e-17 & 100.0\% & 0.020 & 5.23 & --- \\
+Sphere & \texttt{HybridDE ($\alpha=0.6$)} & 1.38e-09 & 5.82e-09 $\pm$ 3.06e-09 & 4.78e-09 & 100.0\% & 0.037 & 8.39 & $-$ ($1.9\text{e-}9$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Ultra-high-dimensional continuous results at $D=100$ (30 runs, $100{,}000$ evaluations, \texttt{benchmark\_results\_1795891750.json}). Raw Wilcoxon $p_{\text{raw}}$ and rank-biserial $r_{rb}$ are evaluated against \texttt{DE/current-to-best/1} (note Griewank $p_{\text{raw}}=0.0497$ yields $p_{\text{adj}}=0.348$ under 8-comparison Holm adjustment, whereas Fisher's exact test on SR gives $p=1.70\times 10^{-4}$).}
+\label{tab:cont_100}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccccccl@{}}
+\toprule
+Bench. & Algorithm & Best & Mean $\pm$ Std & Median & Succ. & Time(s) & $r_{rb}$ & Wilcoxon ($p_{\text{raw}}$) \\
+\midrule
+Ackley & \texttt{DE/best/1/bin} & 3.39e+00 & 5.04e+00 $\pm$ 1.29e+00 & 4.69e+00 & 0.0\% & 20.4 & $-0.98$ & $-$ ($1.86\text{e-}8$) \\
+Ackley & \texttt{DE/current-to-best} & 2.68e+00 & 3.50e+00 $\pm$ 4.55e-01 & 3.40e+00 & 0.0\% & 21.0 & --- & baseline \\
+Ackley & \texttt{DE/rand/1/bin} & 8.90e+00 & 1.06e+01 $\pm$ 8.30e-01 & 1.07e+01 & 0.0\% & 20.1 & $-1.00$ & $-$ ($1.86\text{e-}9$) \\
+Ackley & \texttt{HybridDE ($\alpha=0.2$)} & 9.20e-05 & 2.78e-04 $\pm$ 5.49e-04 & \textbf{1.69e-04} & \textbf{6.7\%} & 39.3 & $+1.00$ & \textbf{$+$} ($1.86\text{e-}9$) \\
+Ackley & \texttt{HybridDE ($\alpha=0.6$)} & 9.86e-05 & 1.87e-04 $\pm$ 5.56e-05 & 1.72e-04 & 3.3\% & 36.6 & $+1.00$ & \textbf{$+$} ($1.86\text{e-}9$) \\
+Ackley & \texttt{HybridDE ($\alpha=1.0$)} & 7.14e-05 & \textbf{1.86e-04 $\pm$ 7.07e-05} & 1.75e-04 & \textbf{6.7\%} & 36.4 & $+1.00$ & \textbf{$+$} ($1.86\text{e-}9$) \\
+Ackley & \texttt{HybridDynDE ($\alpha=0.6$)} & 1.16e-04 & 2.45e-04 $\pm$ 1.14e-04 & 2.14e-04 & 0.0\% & 47.6 & $+1.00$ & \textbf{$+$} ($1.86\text{e-}9$) \\
+\addlinespace[2pt]
+Griew. & \texttt{DE/best/1/bin} & 1.13e-08 & 3.29e-02 $\pm$ 5.18e-02 & 7.40e-03 & 43.3\% & 20.7 & $-0.17$ & $=$ ($0.440$) \\
+Griew. & \texttt{DE/current-to-best} & 2.12e-12 & 2.55e-02 $\pm$ 4.16e-02 & \textbf{1.29e-10} & 53.3\% & 21.7 & --- & baseline \\
+Griew. & \texttt{HybridDE ($\alpha=0.2$)} & 1.06e-07 & \textbf{2.47e-04 $\pm$ 1.35e-03} & 2.74e-07 & \textbf{96.7\%} & 40.7 & $+0.41$ & \textbf{$+$} ($0.0497$) \\
+Griew. & \texttt{HybridDE ($\alpha=0.6$)} & 8.67e-08 & 1.14e-03 $\pm$ 3.62e-03 & 3.00e-07 & 90.0\% & 40.5 & $+0.40$ & $=$ ($0.0577$) \\
+Griew. & \texttt{HybridDynDE ($\alpha=0.6$)} & 1.88e-07 & 8.25e-04 $\pm$ 2.54e-03 & 5.72e-07 & 90.0\% & 49.5 & $+0.34$ & $=$ ($0.105$) \\
+\addlinespace[2pt]
+Rosenb. & \texttt{DE/best/1/bin} & 6.60e+01 & 1.75e+02 $\pm$ 4.99e+01 & 1.52e+02 & 0.0\% & 17.3 & $+0.14$ & $=$ ($0.529$) \\
+Rosenb. & \texttt{DE/current-to-best} & 9.34e+01 & 1.91e+02 $\pm$ 5.68e+01 & 1.83e+02 & 0.0\% & 18.9 & --- & baseline \\
+Rosenb. & \texttt{HybridDE ($\alpha=0.6$)} & 8.42e+01 & \textbf{1.02e+02 $\pm$ 2.01e+01} & \textbf{9.41e+01} & 0.0\% & 39.1 & $+0.98$ & \textbf{$+$} ($1.30\text{e-}8$) \\
+Rosenb. & \texttt{HybridDynDE ($\alpha=0.2$)} & 8.11e+01 & \textbf{1.02e+02 $\pm$ 1.92e+01} & 9.46e+01 & 0.0\% & 45.1 & $+0.99$ & \textbf{$+$} ($9.31\text{e-}9$) \\
+Rosenb. & \texttt{HybridDynDE ($\alpha=0.6$)} & 8.05e+01 & 1.13e+02 $\pm$ 2.95e+01 & 9.46e+01 & 0.0\% & 47.8 & $+0.94$ & \textbf{$+$} ($1.64\text{e-}7$) \\
+\addlinespace[2pt]
+Rastrig. & \texttt{DE/best/1/bin} & 2.26e+02 & 2.92e+02 $\pm$ 4.99e+01 & 2.89e+02 & 0.0\% & 20.1 & $-0.39$ & $=$ ($0.0636$) \\
+Rastrig. & \texttt{DE/current-to-best} & 1.32e+02 & \textbf{2.60e+02 $\pm$ 2.01e+02} & \textbf{1.74e+02} & 0.0\% & 19.7 & --- & baseline \\
+Rastrig. & \texttt{HybridDE ($\alpha=0.6$)} & 8.16e+02 & 8.77e+02 $\pm$ 2.77e+01 & 8.78e+02 & 0.0\% & 35.8 & $-1.00$ & $-$ ($1.86\text{e-}9$) \\
+Rastrig. & \texttt{HybridDynDE ($\alpha=0.6$)} & 7.91e+02 & 8.83e+02 $\pm$ 3.07e+01 & 8.83e+02 & 0.0\% & 43.0 & $-1.00$ & $-$ ($3.73\text{e-}9$) \\
+\addlinespace[2pt]
+Sphere & \texttt{DE/current-to-best} & 7.94e-15 & \textbf{3.09e-13 $\pm$ 5.91e-13} & \textbf{1.18e-13} & 100.0\% & 17.3 & --- & baseline \\
+Sphere & \texttt{HybridDE ($\alpha=0.6$)} & 3.30e-10 & 1.46e-09 $\pm$ 7.82e-10 & 1.20e-09 & 100.0\% & 33.8 & $-1.00$ & $-$ ($1.86\text{e-}9$) \\
+Sphere & \texttt{HybridDynDE ($\alpha=0.6$)} & 7.66e-10 & 2.80e-09 $\pm$ 1.71e-09 & 2.34e-09 & 100.0\% & 47.8 & $-1.00$ & $-$ ($1.86\text{e-}9$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig2_dimensional_scaling_10d_100d.png}
+    \caption{Dimensional scaling crossover ($10\text{D} \to 30\text{D} \to 50\text{D} \to 100\text{D}$) across 30 runs. \textbf{A:} Greedy DE collapses completely on Ackley at $D \ge 50$ ($100\text{D}$ median $3.40$), whereas congestion-regulated hybrids maintain $\approx 1.7\times 10^{-4}$ median accuracy up to $100\text{D}$. \textbf{B:} On Griewank, \texttt{HybridDE} ($\alpha=0.2$) sustains $96.7\%$ success at $100\text{D}$ versus $53.3\%$ for \texttt{DE/current-to-best/1}. \textbf{C:} On Rosenbrock, error normalized by dimension $D$ reveals a crossover between $30\text{D}$ and $50\text{D}$.}
+    \label{fig:scaling_10d_100d}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig3_100d_complete_distributions.png}
+    \caption{Complete $100\text{D}$ final fitness distributions across all 30 runs (jittered raw points, translucent IQR bar, bold black median tick). The small-multiples layout makes both the high-dimensional advantages (Ackley, Griewank $90\text{--}96.7\%$ vs.~$53.3\%$ SR, Rosenbrock medians $94\text{--}95$ vs.~$183$) and the honest trade-offs (separable Rastrigin and slower Sphere contraction) immediately visible.}
+    \label{fig:dist_100d}
+\end{figure}
+
+\FloatBarrier
+\subsection{Controlled Ablation Study: Isolating the Game vs.~Multi-Leader Niching}
+To decompose the $50\text{D}$ improvements into (a)~\emph{multi-leader spatial niching} versus (b)~\emph{strategic congestion equilibrium}, Table~\ref{tab:ablation} and Figures~\ref{fig:ablation_dist}--\ref{fig:effect_audit} present the full paired ablation audit at $30\text{D}$ and $50\text{D}$ with Holm--Bonferroni correction across the 7 unique tested pairs per benchmark:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Multi-leader niching drives the majority of dispersion collapse:} On $50\text{D}$ Rosenbrock, moving from single-leader \texttt{HybridControl\_K1} ($58.6 \pm 27.2$, median $44.0$) to uncoordinated uniform random assignment \texttt{HybridControl\_Random\_K5} ($42.3 \pm 1.00$, median $42.1$) reduces the standard deviation by \textbf{$96.3\%$} ($27.2 \to 0.996$, a $>27\times$ reduction; $p_{\text{adj}} = 0.0347$), eliminating trapped outliers.
+    \item \textbf{The static congestion game adds a consistent refinement over random assignment:} \texttt{HybridDE\_alpha\_0\_6} achieves higher paired ranks than \texttt{HybridControl\_Random\_K5} across all four ablation cases ($r_{rb} \in [+0.49, +0.85]$), reaching statistical significance after Holm correction in \textbf{three of four cases}: $30\text{D}$ Ackley ($r_{rb} = +0.514$, $p_{\text{adj}} = 0.0257$), $30\text{D}$ Rosenbrock ($r_{rb} = +0.544$, $p_{\text{adj}} = 0.0244$), and $50\text{D}$ Ackley ($r_{rb} = +0.845$, $p_{\text{adj}} = 6.45\times 10^{-5}$, cutting median error by $36\%$). On $50\text{D}$ Rosenbrock, the win is significant before adjustment ($r_{rb} = +0.492$, $p_{\text{raw}} = 0.0175$) and borderline after Holm correction ($p_{\text{adj}} = 0.0873$).
+    \item \textbf{Why $K=1 \neq \text{\texttt{DE/current-to-best/1}}$ and precision-vs.-reliability trade-off:} Although \texttt{HybridControl\_K1} shares $F_{\text{lead}} = F = 0.7$, it differs from \texttt{DE/current-to-best/1} because followers exclude $L_1$ when sampling $r_1, r_2$, and $L_1$ itself executes a \texttt{current-to-best} update. On $50\text{D}$ Ackley, $K=1$ achieves $100\times$ tighter median precision than $K=5$ ($1.57\times 10^{-6}$ vs.~$4.11\times 10^{-4}$), but gets trapped in $5/30$ runs ($0.88\text{--}1.56$). Multi-leader niching ($K=5$) trades peak local precision for $0/30$ trapping.
+    \item \textbf{The dynamic EMA game fails its ablation:} \texttt{HybridDynamicDE\_alpha\_0\_6} never achieves a statistically significant win over \texttt{HybridControl\_Random\_K5} in any case ($p_{\text{raw}} \in [0.109, 0.792]$, all Holm-adjusted $p_{\text{adj}} \ge 0.184$), confirming that noisy online EMA credit assignment erases the rank-based benefit while adding extra runtime.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled ablation study at $30\text{D}$ and $50\text{D}$ (30 runs). Both raw Wilcoxon $p$-values and Holm--Bonferroni adjusted $p_{\text{adj}}$ (across the 7 unique tested pairs/case) are reported alongside rank-biserial effect sizes $r_{rb}$.}
+\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llccccccl@{}}
+\toprule
+Case & Algorithm & Mean $\pm$ Std & Median (IQR) & Time(s) & \multicolumn{2}{c}{vs.~\texttt{Control\_Rand\_K5}} & \multicolumn{2}{c}{vs.~\texttt{DE/ctb}} \\
+\cmidrule(lr){6-7} \cmidrule(lr){8-9}
+ & & & & & $r_{rb}$ & $p_{\text{raw}}$ / $p_{\text{adj}}$ & $r_{rb}$ & $p_{\text{raw}}$ / $p_{\text{adj}}$ \\
+\midrule
+30D Ack. & \texttt{DE/curr-to-best} & 1.14e-01 $\pm$ 3.53e-01 & \textbf{1.39e-07} (7.3e-8) & 2.99 & $+0.63$ & $2.0\text{e-}3$ / $1.2\text{e-}2$ & --- & baseline \\
+30D Ack. & \texttt{Control\_K1} & 3.55e-04 $\pm$ 1.24e-04 & 3.24e-04 (1.0e-4) & 4.29 & $+0.96$ & $6.2\text{e-}8$ / $4.3\text{e-}7$ & $-0.63$ & $2.0\text{e-}3$ / $1.2\text{e-}2$ ($-$) \\
+30D Ack. & \texttt{Control\_Rand\_K5} & 7.77e-04 $\pm$ 1.81e-04 & 8.15e-04 (2.2e-4) & 4.03 & --- & control & $-0.63$ & $2.0\text{e-}3$ / $1.2\text{e-}2$ ($-$) \\
+30D Ack. & \texttt{HybridDE (0.6)} & 6.41e-04 $\pm$ 2.09e-04 & 5.77e-04 (2.0e-4) & 4.39 & $+0.51$ & $0.013$ / \textbf{$0.026$ ($+$)} & $-0.63$ & $2.0\text{e-}3$ / $1.2\text{e-}2$ ($-$) \\
+30D Ack. & \texttt{HybridDynDE (0.6)} & 7.94e-04 $\pm$ 2.29e-04 & 7.60e-04 (3.0e-4) & 4.78 & $-0.06$ & $0.792$ / $0.792$ ($=$) & $-0.63$ & $2.0\text{e-}3$ / $1.2\text{e-}2$ ($-$) \\
+\midrule
+50D Ack. & \texttt{DE/curr-to-best} & 9.38e-01 $\pm$ 7.32e-01 & 1.21e+00 (1.37) & 5.16 & $-0.76$ & $9.9\text{e-}5$ / $5.9\text{e-}4$ & --- & baseline \\
+50D Ack. & \texttt{Control\_K1} & 2.15e-01 $\pm$ 4.99e-01 & \textbf{1.57e-06} (3.1e-6) & 6.97 & $+0.40$ & $0.058$ / $0.115$ ($=$) & $+0.60$ & $3.0\text{e-}3$ / $9.0\text{e-}3$ ($+$) \\
+50D Ack. & \texttt{Control\_Rand\_K5} & 6.30e-04 $\pm$ 1.49e-04 & 6.43e-04 (1.5e-4) & 6.60 & --- & control & $+0.76$ & $9.9\text{e-}5$ / $5.9\text{e-}4$ ($+$) \\
+50D Ack. & \texttt{HybridDE (0.6)} & \textbf{4.10e-04 $\pm$ 1.17e-04} & 4.11e-04 (1.5e-4) & 7.56 & $+0.85$ & $9.2\text{e-}6$ / \textbf{$6.5\text{e-}5$ ($+$)} & $+0.76$ & $9.9\text{e-}5$ / $5.9\text{e-}4$ ($+$) \\
+50D Ack. & \texttt{HybridDynDE (0.6)} & 5.78e-04 $\pm$ 1.59e-04 & 5.47e-04 (1.7e-4) & 8.12 & $+0.28$ & $0.184$ / $0.184$ ($=$) & $+0.76$ & $9.9\text{e-}5$ / $5.9\text{e-}4$ ($+$) \\
+\midrule
+50D Ros. & \texttt{DE/curr-to-best} & 6.59e+01 $\pm$ 3.35e+01 & 4.39e+01 (51.1) & 4.95 & $-0.41$ & $0.052$ / $0.157$ ($=$) & --- & baseline \\
+50D Ros. & \texttt{Control\_K1} & 5.86e+01 $\pm$ 2.72e+01 & 4.40e+01 (48.9) & 6.57 & $-0.57$ & $5.8\text{e-}3$ / $0.035$ ($-$) & $+0.10$ & $0.655$ / $0.655$ ($=$) \\
+50D Ros. & \texttt{Control\_Rand\_K5} & 4.23e+01 $\pm$ 9.96e-01 & 4.21e+01 (0.81) & 6.35 & --- & control & $+0.41$ & $0.052$ / $0.157$ ($=$) \\
+50D Ros. & \texttt{HybridDE (0.6)} & \textbf{4.16e+01 $\pm$ 1.44e+00} & \textbf{4.16e+01} (1.08) & 7.31 & $+0.49$ & $0.018$ / $0.087$ ($=$) & $+0.63$ & $2.0\text{e-}3$ / \textbf{$0.014$ ($+$)} \\
+50D Ros. & \texttt{HybridDynDE (0.6)} & 4.20e+01 $\pm$ 1.52e+00 & 4.17e+01 (1.19) & 7.73 & $+0.28$ & $0.184$ / $0.368$ ($=$) & $+0.48$ & $0.020$ / $0.087$ ($=$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig4_ablation_distributions.png}
+    \caption{Per-run ablation distributions ($n=30$) across 30D and 50D Ackley and Rosenbrock, contrasting medians (black bars) against outlier-sensitive means (white diamonds). Panel~A visualizes why 3 trapped runs of \texttt{DE/current-to-best/1} inverted the naive Wilcoxon mean-sign check despite winning 27/30 runs. Panel~D illustrates the $>27\times$ standard deviation collapse ($27.2 \to 1.00$) driven primarily by $K=5$ multi-leader niching.}
+    \label{fig:ablation_dist}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig5_effect_size_and_sign_audit.png}
+    \caption{Nonparametric rank-biserial effect sizes ($r_{rb}$) from the paired Wilcoxon audit. Filled circles indicate Holm--Bonferroni significance ($p_{\text{adj}} < 0.05$ across 7 unique pairs/case); hollow circles are non-significant. Panel~B isolates the congestion game from $K=5$ niching: static \texttt{HybridDE} beats uniform random assignment in 3 of 4 cases after Holm correction ($r_{rb} \in [+0.51, +0.85]$) and is borderline on $50\text{D}$ Rosenbrock ($p_{\text{raw}}=0.018$, $p_{\text{adj}}=0.087$), whereas \texttt{HybridDynamicDE} never achieves significance.}
+    \label{fig:effect_audit}
+\end{figure}
+
+\FloatBarrier
+\subsection{Combinatorial Benchmarks: Random-Key TSP Results}
+Table~\ref{tab:tsp} reports the second problem family across \texttt{eil51}, \texttt{berlin52}, and \texttt{st70}. Every hybrid configuration performs significantly worse than \texttt{DE/current-to-best/1} on \texttt{eil51} and \texttt{berlin52} ($p_{\text{raw}} \le 6.83\times 10^{-3}$), loses even to \texttt{DE/rand/1/bin} on \texttt{st70} ($p_{\text{raw}} \le 4.53\times 10^{-3}$), and incurs $+44.9\%$ to $+48.4\%$ runtime overhead for static \texttt{HybridDE} ($+47.3\%$ to $+57.3\%$ for \texttt{HybridDynamicDE}).
+
+To contextualize these tour lengths on the embedded TSPLIB distance matrices: uniform random permutations average $1652$ (\texttt{eil51}), $29{,}912$ (\texttt{berlin52}), and $3658$ (\texttt{st70}); the best of $50{,}000$ random keys reaches $1252$, $23{,}225$, and $2773$; and standard 2-opt local search from 30 random starts reaches mean $454$ (best $441$), $8293$ (best $7755$), and $728$ (best $682$), confirming both that the TSPLIB distance data are exact and that Random-Key DE improves substantially over random sampling while remaining far from edge-aware combinatorial heuristics ($58\%$--$231\%$ above optimum).
+
+\begin{table}[htbp]
+\centering
+\caption{Combinatorial TSPLIB results under Random-Key encoding (30 runs, $1000\times D$ evaluations; raw $p$-values).}
+\label{tab:tsp}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccccl@{}}
+\toprule
+Instance (Opt.) & Algorithm & Best & Mean $\pm$ Std & Median & Succ. & Time(s) & vs.~\texttt{DE/ctb} & vs.~\texttt{DE/rand} \\
+\midrule
+\texttt{eil51} (426) & \texttt{DE/current-to-best} & \textbf{529} & \textbf{715 $\pm$ 154} & \textbf{672} & \textbf{6.7\%} & 6.59 & --- & $+$ \\
+\texttt{eil51} & \texttt{DE/best/1/bin} & 635 & 794 $\pm$ 94 & 798 & 0.0\% & 6.32 & $-$ & $+$ \\
+\texttt{eil51} & \texttt{DE/rand/1/bin} & 759 & 884 $\pm$ 51 & 885 & 0.0\% & 6.31 & $-$ & --- \\
+\texttt{eil51} & \texttt{HybridDE ($\alpha=0.6$)} & 618 & 815 $\pm$ 107 & 801 & 0.0\% & 9.58 & $-$ ($6.8\text{e-}3$) & $+$ ($6.0\text{e-}3$) \\
+\texttt{eil51} & \texttt{HybridDynDE ($\alpha=0.6$)} & 641 & 833 $\pm$ 104 & 836 & 0.0\% & 10.24 & $-$ ($1.9\text{e-}3$) & $+$ ($0.044$) \\
+\midrule
+\texttt{berlin52} (7542) & \texttt{DE/current-to-best} & \textbf{10203} & \textbf{12949 $\pm$ 2075} & \textbf{12492} & 0.0\% & 6.73 & --- & $+$ \\
+\texttt{berlin52} & \texttt{DE/best/1/bin} & 11356 & 14415 $\pm$ 1472 & 14680 & 0.0\% & 6.43 & $-$ & $=$ \\
+\texttt{berlin52} & \texttt{DE/rand/1/bin} & 13230 & 14946 $\pm$ 760 & 14888 & 0.0\% & 6.49 & $-$ & --- \\
+\texttt{berlin52} & \texttt{HybridDE ($\alpha=0.6$)} & 12913 & 15779 $\pm$ 1570 & 15880 & 0.0\% & 9.76 & $-$ ($6.0\text{e-}6$) & $-$ ($7.6\text{e-}3$) \\
+\texttt{berlin52} & \texttt{HybridDynDE ($\alpha=0.6$)} & 11878 & 15882 $\pm$ 1531 & 15593 & 0.0\% & 10.43 & $-$ ($3.8\text{e-}6$) & $-$ ($1.2\text{e-}3$) \\
+\midrule
+\texttt{st70} (675) & \texttt{DE/best/1/bin} & 1257 & \textbf{1604 $\pm$ 151} & \textbf{1600} & 0.0\% & 8.69 & $+$ & $+$ \\
+\texttt{st70} & \texttt{DE/rand/1/bin} & 1639 & 1879 $\pm$ 143 & 1906 & 0.0\% & 8.75 & $=$ & --- \\
+\texttt{st70} & \texttt{DE/current-to-best} & \textbf{1137} & 1955 $\pm$ 505 & 2026 & 0.0\% & 9.14 & --- & $=$ \\
+\texttt{st70} & \texttt{HybridDE ($\alpha=0.6$)} & 1550 & 2043 $\pm$ 247 & 2042 & 0.0\% & 13.25 & $=$ ($0.422$) & $-$ ($4.5\text{e-}3$) \\
+\texttt{st70} & \texttt{HybridDynDE ($\alpha=0.6$)} & 1718 & 2181 $\pm$ 240 & 2234 & 0.0\% & 14.12 & $=$ ($0.082$) & $-$ ($8.3\text{e-}7$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{One-Factor-at-a-Time (OFAT) Parameter Sensitivity}
+Figure~\ref{fig:sensitivity} reveals a structural decoupling between game-theoretic entropy and optimization fitness across 30 runs on $10\text{D}$ Rastrigin and \texttt{eil51}:
+\begin{itemize}[noitemsep]
+    \item \textbf{Congestion sensitivity $\alpha \in \{0.0, 0.2, 0.6, 1.0, 2.0\}$:} Increasing $\alpha$ smoothly lifts static Shannon entropy from $0.0$ to $1.449$ nats (matching Proposition~2 exactly), yet Rastrigin median fitness stays flat ($31.2\text{--}33.3$).
+    \item \textbf{Leader attraction $F_{\text{lead}} \in \{0.2, 0.5, 0.8\}$:} Exerts by far the largest impact on solution quality (cutting \texttt{eil51} median tour length from $957.0$ at $F_{\text{lead}}=0.2$ down to $677.5$ at $F_{\text{lead}}=0.8$ for static \texttt{HybridDE}, and $972.5 \to 716.5$ for dynamic) while leaving equilibrium entropy untouched.
+    \item \textbf{Best-response pass cap $M \in \{1, 3, 5, 10\}$:} Warm-started best-response converges in $\approx 1.005$ passes on average in static \texttt{HybridDE} and $\approx 1.15\text{--}1.60$ passes in \texttt{HybridDynamicDE}; capping $M=3$ reproduces $M=10$ identically.
+    \item \textbf{Dynamic EMA decay $\beta \in \{0.05, 0.1, 0.2, 0.5, 0.8\}$:} Raising $\beta$ above $0.1$ causes rapid entropy collapse ($H$ falls from $1.46$ to $0.18$ on Rastrigin and from $0.78$ to $0.10$ at $\beta=0.5$ on \texttt{eil51}), diagnosing why \texttt{HybridDynamicDE} underperforms.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig6_sensitivity_static_vs_dynamic.png}
+    \caption{OFAT parameter sensitivity comparing Static and Dynamic \texttt{HybridDE} ($n=30$, medians with shaded IQR). \textbf{A:} $\alpha$ controls entropy cleanly without moving 10D Rastrigin fitness. \textbf{B:} $F_{\text{lead}}$ dominates performance on \texttt{eil51}. \textbf{C:} Increasing EMA smoothing rate $\beta$ collapses dynamic follower entropy as improvement rates vanish.}
+    \label{fig:sensitivity}
+\end{figure}
+
+% ==============================================================================
+% 5: CRITICAL ANALYSIS & HONEST ASSESSMENT
+% ==============================================================================
+\section{Critical Analysis and Honest Assessment}
+
+\subsection{Convergence Dynamics and Strategy Evolution Over Generations}
+To inspect how optimization progress and game-theoretic quantities co-evolve over generations, Figures~\ref{fig:convergence} and~\ref{fig:game_dynamics} plot the 30-run mean convergence curves and generation-by-generation follower proportions and Shannon entropy from \texttt{results/trajectories\_*.json}.
+\begin{itemize}[noitemsep]
+    \item \textbf{Convergence Profiles (Figure~\ref{fig:convergence}):} On $50\text{D}$ and $100\text{D}$ Ackley, greedy \texttt{DE/current-to-best/1} and \texttt{DE/best/1/bin} descend fastest during the first $20\%$ of evaluations before stalling on premature local optima, whereas \texttt{HybridDE} maintains steady logarithmic descent throughout the entire budget. On $50\text{D}$ Rosenbrock, the hybrids cross below the baselines around $35\%$ of evaluations; on \texttt{eil51}, \texttt{DE/current-to-best/1} overtakes both hybrids after $\approx 55\%$ of the budget.
+    \item \textbf{Static Invariance vs.~Dynamic Stampede (Figure~\ref{fig:game_dynamics}):} Static \texttt{HybridDE} ($\alpha=0.6$) locks cleanly onto the discrete PNE proportions $[35.6\%, 28.9\%, 20.0\%, 11.1\%, 4.4\%]$ ($H = 1.431$ nats) from generation 1 across all landscapes. By contrast, near convergence---or on rugged landscapes such as $50\text{D}$ Rastrigin and Random-Key \texttt{eil51} where improving offspring are sparse---almost all followers fail greedy selection ($\text{sr}_k^{(t)} = 0$). Under EMA decay ($\beta = 0.2$), active leaders' qualities decay toward $\epsilon = 10^{-6}$, while a single stochastic replacement triggers a transient payoff spike. As Figure~\ref{fig:game_dynamics} (middle row) shows, all 45 followers in a dynamic run stampede onto one arbitrary leader, collapsing 30-run mean entropy to $H \approx 0.01\text{--}0.05$ on $50\text{D}$ Rastrigin and \texttt{eil51} (and $H \approx 1.03$ on $50\text{D}$ Ackley), leaving optimization performance statistically indistinguishable from uniform random assignment (Table~\ref{tab:ablation}) despite behaving like a noisy single-leader herd.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig7_convergence_curves.png}
+    \caption{Mean convergence trajectories ($\pm 1\text{ SE}$, $n=30$) across evaluation budgets on $50\text{D}$ Ackley, $100\text{D}$ Ackley, $50\text{D}$ Rosenbrock, and TSPLIB \texttt{eil51}.}
+    \label{fig:convergence}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig8_game_dynamics_over_time.png}
+    \caption{Evolution of strategy proportions and Shannon entropy over generations. \textbf{Top:} Static \texttt{HybridDE} ($\alpha=0.6$) preserves exact PNE load shares ($H=1.431$ nats). \textbf{Middle:} Representative single run of Dynamic \texttt{HybridDynamicDE} ($\alpha=0.6, \beta=0.2$) showing followers stampeding onto a single leader on $50\text{D}$ Rastrigin and \texttt{eil51}. \textbf{Bottom:} 30-run mean Shannon entropy $H(t)$ with IQR band.}
+    \label{fig:game_dynamics}
+\end{figure}
+
+\subsection{Representation Mismatch on Random-Key TSP}
+The failure on TSPLIB instances is consistent with a structural mismatch between Euclidean niching and permutation symmetry. Under Random-Key encoding ($\pi = \mathrm{argsort}(\mathbf{x})$), cyclic shifts and reversals of the same TSP tour correspond to $2n$ distinct vectors scattered across $[0,1]^n$. Consequently, Euclidean distance filtering ($\delta_{\min}=0.05$) can treat isomorphic or incompatible tours as distinct ``leaders,'' while linear interpolation toward disparate leader keys disrupts contiguous subtours rather than recombining edges.
+
+\subsection{Operational Verdict: When Hybridization Helps, Fails, or Costs Too Much}
+Figure~\ref{fig:cost_benefit} plots the wall-clock runtime overhead against the $\log_{10}$ median fitness ratio across all 23 benchmark instances ($10\text{D}\text{--}100\text{D}$ continuous + 3 TSPLIB), summarized in Table~\ref{tab:verdict}. Runtime overhead scales strongly with dimension because pairwise Euclidean leader filtering and Python per-individual loops grow relative to objective evaluation time: for static \texttt{HybridDE}, overhead is $+26\%$ to $+63\%$ across $10\text{D}\text{--}50\text{D}$ and TSP ($+38\%$ to $+82\%$ for \texttt{HybridDynamicDE}), rising to \textbf{$+73\%$ to $+108\%$ at $100\text{D}$} ($33.6\text{--}40.7\text{s}$ vs.~$17.3\text{--}21.7\text{s}$; $+105\%$ to $+176\%$ for dynamic).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fig9_cost_benefit_audit.png}
+    \caption{Complete cost--benefit audit of static \texttt{HybridDE} ($\alpha=0.6$) vs.~\texttt{DE/current-to-best/1} across all 23 benchmarks ($10\text{D}$--$100\text{D}$ continuous + TSP). Runtime overhead sits at $+26\text{--}63\%$ for $10\text{D}$--$50\text{D}$/TSP and $+73\text{--}108\%$ at $100\text{D}$. Note that $50\text{D}/100\text{D}$ Griewank show positive median ratios because the $53.3\%$ non-trapped baseline runs hit $10^{-10}\text{--}10^{-13}$, whereas \texttt{HybridDE} lifts overall success reliability to $86.7\text{--}100\%$.}
+    \label{fig:cost_benefit}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Honest operational synthesis of Leader-Choice Congestion DE.}
+\label{tab:verdict}
+\footnotesize
+\begin{tabular}{@{}p{2.9cm}p{4.3cm}p{7.8cm}@{}}
+\toprule
+Regime & Benchmark Evidence & Observed Behavior / Plausible Mechanism \\
+\midrule
+\textbf{Where it genuinely helps} & $50\text{D}$ \& $100\text{D}$ Ackley ($\approx 19{,}700\times$ lower median), $50\text{D}$ \& $100\text{D}$ Griewank ($96.7\%$ vs.~$53.3\%$ SR at $\alpha=0.2$), $50\text{D}$ \& $100\text{D}$ Rosenbrock ($191 \to 102$). & Multi-leader niching prevents early basin collapse; static congestion equilibrium concentrates $64.5\%$ of effort on $L_1$--$L_2$ while keeping $L_3$--$L_5$ active, beating uniform random assignment in 3/4 Holm-adjusted ablation cases ($r_{rb} = +0.51$ to $+0.85$; $50\text{D}$ Rosenbrock borderline $p_{\text{adj}}=0.087$). \\
+\addlinespace[3pt]
+\textbf{Where it does not help} & Low/medium-D continuous ($10\text{D}, 30\text{D}$), unimodal Sphere, separable Rastrigin ($10\text{D}$--$100\text{D}$). & Greedy \texttt{DE/current-to-best/1} rarely traps at $D \le 30$ and contracts $10^4\times$ tighter; on separable Rastrigin, \texttt{DE/best/1} coordinate recombination outperforms Euclidean niching. \\
+\addlinespace[3pt]
+\textbf{Where it actively hurts} & Random-Key TSP (\texttt{eil51}, \texttt{berlin52}, \texttt{st70}). & Euclidean distance in $[0,1]^n$ ignores cyclic/reversal tour symmetries, and multi-leader key interpolation likely disrupts subtours. \\
+\addlinespace[3pt]
+\textbf{Where it costs too much} & $10\text{D}\text{--}50\text{D}$/TSP ($+26\text{--}63\%$ static; $+38\text{--}82\%$ dynamic); $100\text{D}$ ($+73\text{--}108\%$ static; $+105\text{--}176\%$ dynamic); dynamic EMA everywhere. & Pairwise leader distance filtering and Python loops inflate CPU time; \texttt{HybridDynamicDE} pays the highest overhead while failing to beat random assignment. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Limitations and Concrete Directions for Improvement}
+\paragraph{Study Limitations.}
+Four methodological boundaries bound these conclusions: (1)~population size was fixed at $NP=50$ across all dimensions up to $100\text{D}$, rather than scaling $NP$ with $D$; (2)~baseline DE variants used standard fixed parameters ($F=0.7, CR=0.8$) without tuning, whereas $F_{\text{lead}}$ was explored via OFAT sensitivity, so part of the high-$D$ gap may reflect untuned baseline greediness; (3)~dedicated ablation controls (\texttt{Control\_K1} and \texttt{Control\_Rand\_K5}) were evaluated on $30\text{D}$ and $50\text{D}$ Ackley and Rosenbrock, not at $100\text{D}$ or against a non-game proportional quota control $(16,13,9,5,2)/45$; and (4)~the $25\%$ TSPLIB success threshold is unsuited to pure Random-Key DE without local search, where all variants sit $58\%$--$231\%$ above optimal tour lengths.
+
+\paragraph{Concrete Engineering Directions.}
+Three targeted improvements follow directly from this audit (note that the original mean-sign directionality bug \texttt{target\_mean < base\_mean} in \texttt{analysis/}\allowbreak\texttt{statistical\_tests.py} has now been resolved in the repository with signed-rank directionality and $r_{rb}$):
+\begin{enumerate}[noitemsep]
+    \item \textbf{Annealed Congestion Schedule ($\alpha(t) \to 0$):} Maintain $\alpha = 0.6$ during the first $65\%$ of evaluations to escape high-dimensional deceptive basins, then anneal $\alpha \to 0$ (and $K \to 1$) in the final $35\%$ to recover \texttt{DE/current-to-best}'s $10^{-13}$ local precision.
+    \item \textbf{Permutation-Aware Combinatorial Operators:} For TSP, replace Random-Key Euclidean filtering with edge-overlap distance and discrete edge-recombination or 2-opt local search operators.
+    \item \textbf{Proportional-Quota Control \& Vectorized Filtering:} Test static PNE against a fixed proportional random sampler $(16,13,9,5,2)/45$ at $100\text{D}$, and vectorize leader distance checks to reduce high-$D$ CPU overhead.
+\end{enumerate}
+
+\FloatBarrier
+\begin{thebibliography}{18}
+\small
+\bibitem{storn1997differential} R.~Storn and K.~Price, ``Differential Evolution -- A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces,'' \emph{Journal of Global Optimization}, vol.~11, no.~4, pp.~341--359, 1997.
+\bibitem{das2011differential} S.~Das and P.~N. Suganthan, ``Differential Evolution: A Survey of the State-of-the-Art,'' \emph{IEEE Transactions on Evolutionary Computation}, vol.~15, no.~1, pp.~4--31, 2011.
+\bibitem{sorensen2015metaheuristics} K.~S\"{o}rensen, ``Metaheuristics---the metaphor exposed,'' \emph{International Transactions in Operational Research}, vol.~22, no.~1, pp.~3--18, 2015.
+\bibitem{zhang2009jade} J.~Zhang and A.~C. Sanderson, ``JADE: Adaptive Differential Evolution With Optional External Archive,'' \emph{IEEE Transactions on Evolutionary Computation}, vol.~13, no.~5, pp.~945--958, 2009.
+\bibitem{thomsen2004multimodal} R.~Thomsen, ``Multimodal optimization using crowding-based differential evolution,'' in \emph{Proceedings of the 2004 Congress on Evolutionary Computation (CEC)}, IEEE, vol.~2, pp.~1382--1389, 2004.
+\bibitem{rosenthal1973class} R.~W. Rosenthal, ``A class of games possessing pure-strategy Nash equilibria,'' \emph{International Journal of Game Theory}, vol.~2, no.~1, pp.~65--67, 1973.
+\bibitem{monderer1996potential} D.~Monderer and L.~S. Shapley, ``Potential Games,'' \emph{Games and Economic Behavior}, vol.~14, no.~1, pp.~124--143, 1996.
+\bibitem{milchtaich1996congestion} I.~Milchtaich, ``Congestion Games with Player-Specific Payoff Functions,'' \emph{Games and Economic Behavior}, vol.~13, no.~1, pp.~111--124, 1996.
+\bibitem{sefrioui2000nash} M.~Sefrioui and J.~P\'{e}riaux, ``Nash Genetic Algorithms: Examples and Applications,'' in \emph{Proceedings of the 2000 Congress on Evolutionary Computation (CEC)}, IEEE, vol.~1, pp.~509--516, 2000.
+\bibitem{lung2008computing} R.~I. Lung and D.~Dumitrescu, ``Computing Nash Equilibria by Means of Evolutionary Computation,'' \emph{International Journal of Computers, Communications \& Control}, vol.~3, no.~S, pp.~364--368, 2008.
+\bibitem{leboucher2016convergence} C.~Leboucher, H.-S. Shin, P.~Siarry, S.~Le~M\'{e}nec, R.~Chelouah, and A.~Tsourdos, ``Convergence proof of an enhanced particle swarm optimisation method integrated with evolutionary game theory,'' \emph{Information Sciences}, vol.~346--347, pp.~389--411, 2016.
+\bibitem{yang2017game} Y.~Yang, ``Game Theory-Inspired Evolutionary Algorithm for Global Optimization,'' \emph{Algorithms}, vol.~10, no.~4, p.~111, 2017.
+\bibitem{bean1994genetic} J.~C. Bean, ``Genetic Algorithms and Random Keys for Sequencing and Optimization,'' \emph{ORSA Journal on Computing}, vol.~6, no.~2, pp.~154--160, 1994.
+\bibitem{reinelt1991tsplib} G.~Reinelt, ``TSPLIB---A Traveling Salesman Problem Library,'' \emph{ORSA Journal on Computing}, vol.~3, no.~4, pp.~376--384, 1991.
+\bibitem{wilcoxon1945individual} F.~Wilcoxon, ``Individual Comparisons by Ranking Methods,'' \emph{Biometrics Bulletin}, vol.~1, no.~6, pp.~80--83, 1945.
+\bibitem{holm1979simple} S.~Holm, ``A Simple Sequentially Rejective Multiple Test Procedure,'' \emph{Scandinavian Journal of Statistics}, vol.~6, no.~2, pp.~65--70, 1979.
+\bibitem{derrac2011practical} J.~Derrac, S.~Garc\'{i}a, D.~Molina, and F.~Herrera, ``A practical tutorial on the use of nonparametric statistical tests as a methodology for comparing evolutionary and swarm intelligence algorithms,'' \emph{Swarm and Evolutionary Computation}, vol.~1, no.~1, pp.~3--18, 2011.
+\bibitem{wilke2019fundamentals} C.~O. Wilke, \emph{Fundamentals of Data Visualization: A Primer on Making Informative and Compelling Figures}. Sebastopol, CA: O'Reilly Media, 2019.
+\end{thebibliography}
+
+\end{document}
+

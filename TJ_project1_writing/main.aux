@@ -1,0 +1,108 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{storn1997differential}
+\citation{das2011differential}
+\citation{sorensen2015metaheuristics}
+\citation{rosenthal1973class}
+\citation{rosenthal1973class}
+\citation{monderer1996potential}
+\citation{milchtaich1996congestion}
+\citation{sefrioui2000nash}
+\@writefile{toc}{\contentsline {section}{\numberline {1}State of the Art}{3}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Differential Evolution and Host Selection Rationale}{3}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Methodological Justification of the Host Metaheuristic.}{3}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Congestion Games and Exact Potential Games}{3}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Game-Theoretic Hybridizations in Metaheuristics}{3}{subsection.1.3}\protected@file@percent }
+\citation{lung2008computing}
+\citation{leboucher2016convergence}
+\citation{yang2017game}
+\citation{zhang2009jade}
+\citation{thomsen2004multimodal}
+\@writefile{toc}{\contentsline {paragraph}{Positioning of Our Contribution.}{4}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Formal Game-Theoretic Modeling}{4}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Niche Leader Construction}{4}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Players, Strategies, Payoffs, and Normalization}{4}{subsection.2.2}\protected@file@percent }
+\citation{rosenthal1973class}
+\citation{monderer1996potential}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Solution Concept, Exact Potential, and the ``Static Decorator'' Hypothesis}{5}{subsection.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Analytical characterization of the static singleton congestion game ($N=45, K=5$). \textbf  {A:} Exact discrete Nash equilibrium follower counts across leaders $L_1 \dots  L_5$. \textbf  {B:} Follower load Shannon entropy $H(\mathbf  {p}^*)$ saturates rapidly above $\alpha =0.6$ toward the static rank ceiling $H_\infty = 1.490$ nats, explaining why $\alpha =0.6$ and $\alpha =1.0$ yield identical equilibria and motivating both our ablation controls and the dynamic EMA extension.}}{6}{figure.caption.4}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:eq_saturation}{{1}{6}{Analytical characterization of the static singleton congestion game ($N=45, K=5$). \textbf {A:} Exact discrete Nash equilibrium follower counts across leaders $L_1 \dots L_5$. \textbf {B:} Follower load Shannon entropy $H(\mathbf {p}^*)$ saturates rapidly above $\alpha =0.6$ toward the static rank ceiling $H_\infty = 1.490$ nats, explaining why $\alpha =0.6$ and $\alpha =1.0$ yield identical equilibria and motivating both our ablation controls and the dynamic EMA extension}{figure.caption.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Motivating the Ablations and Dynamic Extension (Falsifying the ``Decorator'' Hypothesis).}{6}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why a Singleton Congestion Game Fits This Optimization Problem.}{6}{section*.6}\protected@file@percent }
+\citation{bean1994genetic}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Concrete Modification to Differential Evolution}{7}{subsection.2.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Pseudocode of the Static and Dynamic Congestion-Game Differential Evolution loop.}}{7}{figure.caption.7}\protected@file@percent }
+\newlabel{alg:hybridde}{{2}{7}{Pseudocode of the Static and Dynamic Congestion-Game Differential Evolution loop}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Software Architecture and Dependencies}{7}{section.3}\protected@file@percent }
+\citation{wilcoxon1945individual}
+\citation{wilke2019fundamentals}
+\citation{reinelt1991tsplib}
+\citation{bean1994genetic}
+\citation{derrac2011practical}
+\citation{wilcoxon1945individual}
+\citation{holm1979simple}
+\@writefile{toc}{\contentsline {paragraph}{Justification of External Libraries.}{8}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Protocol and Results}{8}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Experimental Protocol and Statistical Audit}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Continuous Benchmarks: Low-to-Medium Dimensions (10D and 30D)}{8}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Continuous benchmark results at $D=10$ and $D=30$ (30 runs, $1000\times D$ evaluations). Corrected Wilcoxon verdicts and raw $p$-values ($p_{\text  {raw}}$) are evaluated against \texttt  {DE/current-to-best/1} using rank-sum directionality.}}{9}{table.caption.9}\protected@file@percent }
+\newlabel{tab:cont_10_30}{{1}{9}{Continuous benchmark results at $D=10$ and $D=30$ (30 runs, $1000\times D$ evaluations). Corrected Wilcoxon verdicts and raw $p$-values ($p_{\text {raw}}$) are evaluated against \texttt {DE/current-to-best/1} using rank-sum directionality}{table.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Dimensional Scaling to High Dimensions: 50D and 100D Results}{9}{subsection.4.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces High-dimensional continuous results at $D=50$ (30 runs, $50{,}000$ evaluations). Raw two-sided Wilcoxon $p$-values are reported against \texttt  {DE/current-to-best/1} (Griewank $p_{\text  {raw}}=0.047$ is borderline and would not survive table-wide Holm adjustment).}}{10}{table.caption.10}\protected@file@percent }
+\newlabel{tab:cont_50}{{2}{10}{High-dimensional continuous results at $D=50$ (30 runs, $50{,}000$ evaluations). Raw two-sided Wilcoxon $p$-values are reported against \texttt {DE/current-to-best/1} (Griewank $p_{\text {raw}}=0.047$ is borderline and would not survive table-wide Holm adjustment)}{table.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Dimensional scaling crossover ($10\text  {D} \to 30\text  {D} \to 50\text  {D} \to 100\text  {D}$) across 30 runs. \textbf  {A:} Greedy DE collapses completely on Ackley at $D \ge 50$ ($100\text  {D}$ median $3.40$), whereas congestion-regulated hybrids maintain $\approx 1.7\times 10^{-4}$ median accuracy up to $100\text  {D}$. \textbf  {B:} On Griewank, \texttt  {HybridDE} ($\alpha =0.2$) sustains $96.7\%$ success at $100\text  {D}$ versus $53.3\%$ for \texttt  {DE/current-to-best/1}. \textbf  {C:} On Rosenbrock, error normalized by dimension $D$ reveals a crossover between $30\text  {D}$ and $50\text  {D}$.}}{10}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:scaling_10d_100d}{{3}{10}{Dimensional scaling crossover ($10\text {D} \to 30\text {D} \to 50\text {D} \to 100\text {D}$) across 30 runs. \textbf {A:} Greedy DE collapses completely on Ackley at $D \ge 50$ ($100\text {D}$ median $3.40$), whereas congestion-regulated hybrids maintain $\approx 1.7\times 10^{-4}$ median accuracy up to $100\text {D}$. \textbf {B:} On Griewank, \texttt {HybridDE} ($\alpha =0.2$) sustains $96.7\%$ success at $100\text {D}$ versus $53.3\%$ for \texttt {DE/current-to-best/1}. \textbf {C:} On Rosenbrock, error normalized by dimension $D$ reveals a crossover between $30\text {D}$ and $50\text {D}$}{figure.caption.12}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ultra-high-dimensional continuous results at $D=100$ (30 runs, $100{,}000$ evaluations, \texttt  {benchmark\_results\_1795891750.json}). Raw Wilcoxon $p_{\text  {raw}}$ and rank-biserial $r_{rb}$ are evaluated against \texttt  {DE/current-to-best/1} (note Griewank $p_{\text  {raw}}=0.0497$ yields $p_{\text  {adj}}=0.348$ under 8-comparison Holm adjustment, whereas Fisher's exact test on SR gives $p=1.70\times 10^{-4}$).}}{11}{table.caption.11}\protected@file@percent }
+\newlabel{tab:cont_100}{{3}{11}{Ultra-high-dimensional continuous results at $D=100$ (30 runs, $100{,}000$ evaluations, \texttt {benchmark\_results\_1795891750.json}). Raw Wilcoxon $p_{\text {raw}}$ and rank-biserial $r_{rb}$ are evaluated against \texttt {DE/current-to-best/1} (note Griewank $p_{\text {raw}}=0.0497$ yields $p_{\text {adj}}=0.348$ under 8-comparison Holm adjustment, whereas Fisher's exact test on SR gives $p=1.70\times 10^{-4}$)}{table.caption.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Complete $100\text  {D}$ final fitness distributions across all 30 runs (jittered raw points, translucent IQR bar, bold black median tick). The small-multiples layout makes both the high-dimensional advantages (Ackley, Griewank $90\text  {--}96.7\%$ vs.~$53.3\%$ SR, Rosenbrock medians $94\text  {--}95$ vs.~$183$) and the honest trade-offs (separable Rastrigin and slower Sphere contraction) immediately visible.}}{11}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:dist_100d}{{4}{11}{Complete $100\text {D}$ final fitness distributions across all 30 runs (jittered raw points, translucent IQR bar, bold black median tick). The small-multiples layout makes both the high-dimensional advantages (Ackley, Griewank $90\text {--}96.7\%$ vs.~$53.3\%$ SR, Rosenbrock medians $94\text {--}95$ vs.~$183$) and the honest trade-offs (separable Rastrigin and slower Sphere contraction) immediately visible}{figure.caption.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Controlled Ablation Study: Isolating the Game vs.~Multi-Leader Niching}{12}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Controlled ablation study at $30\text  {D}$ and $50\text  {D}$ (30 runs). Both raw Wilcoxon $p$-values and Holm--Bonferroni adjusted $p_{\text  {adj}}$ (across the 7 unique tested pairs/case) are reported alongside rank-biserial effect sizes $r_{rb}$.}}{12}{table.caption.14}\protected@file@percent }
+\newlabel{tab:ablation}{{4}{12}{Controlled ablation study at $30\text {D}$ and $50\text {D}$ (30 runs). Both raw Wilcoxon $p$-values and Holm--Bonferroni adjusted $p_{\text {adj}}$ (across the 7 unique tested pairs/case) are reported alongside rank-biserial effect sizes $r_{rb}$}{table.caption.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Per-run ablation distributions ($n=30$) across 30D and 50D Ackley and Rosenbrock, contrasting medians (black bars) against outlier-sensitive means (white diamonds). Panel~A visualizes why 3 trapped runs of \texttt  {DE/current-to-best/1} inverted the naive Wilcoxon mean-sign check despite winning 27/30 runs. Panel~D illustrates the $>27\times $ standard deviation collapse ($27.2 \to 1.00$) driven primarily by $K=5$ multi-leader niching.}}{13}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:ablation_dist}{{5}{13}{Per-run ablation distributions ($n=30$) across 30D and 50D Ackley and Rosenbrock, contrasting medians (black bars) against outlier-sensitive means (white diamonds). Panel~A visualizes why 3 trapped runs of \texttt {DE/current-to-best/1} inverted the naive Wilcoxon mean-sign check despite winning 27/30 runs. Panel~D illustrates the $>27\times $ standard deviation collapse ($27.2 \to 1.00$) driven primarily by $K=5$ multi-leader niching}{figure.caption.15}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Nonparametric rank-biserial effect sizes ($r_{rb}$) from the paired Wilcoxon audit. Filled circles indicate Holm--Bonferroni significance ($p_{\text  {adj}} < 0.05$ across 7 unique pairs/case); hollow circles are non-significant. Panel~B isolates the congestion game from $K=5$ niching: static \texttt  {HybridDE} beats uniform random assignment in 3 of 4 cases after Holm correction ($r_{rb} \in [+0.51, +0.85]$) and is borderline on $50\text  {D}$ Rosenbrock ($p_{\text  {raw}}=0.018$, $p_{\text  {adj}}=0.087$), whereas \texttt  {HybridDynamicDE} never achieves significance.}}{13}{figure.caption.16}\protected@file@percent }
+\newlabel{fig:effect_audit}{{6}{13}{Nonparametric rank-biserial effect sizes ($r_{rb}$) from the paired Wilcoxon audit. Filled circles indicate Holm--Bonferroni significance ($p_{\text {adj}} < 0.05$ across 7 unique pairs/case); hollow circles are non-significant. Panel~B isolates the congestion game from $K=5$ niching: static \texttt {HybridDE} beats uniform random assignment in 3 of 4 cases after Holm correction ($r_{rb} \in [+0.51, +0.85]$) and is borderline on $50\text {D}$ Rosenbrock ($p_{\text {raw}}=0.018$, $p_{\text {adj}}=0.087$), whereas \texttt {HybridDynamicDE} never achieves significance}{figure.caption.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Combinatorial Benchmarks: Random-Key TSP Results}{14}{subsection.4.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Combinatorial TSPLIB results under Random-Key encoding (30 runs, $1000\times D$ evaluations; raw $p$-values).}}{14}{table.caption.17}\protected@file@percent }
+\newlabel{tab:tsp}{{5}{14}{Combinatorial TSPLIB results under Random-Key encoding (30 runs, $1000\times D$ evaluations; raw $p$-values)}{table.caption.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}One-Factor-at-a-Time (OFAT) Parameter Sensitivity}{14}{subsection.4.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces OFAT parameter sensitivity comparing Static and Dynamic \texttt  {HybridDE} ($n=30$, medians with shaded IQR). \textbf  {A:} $\alpha $ controls entropy cleanly without moving 10D Rastrigin fitness. \textbf  {B:} $F_{\text  {lead}}$ dominates performance on \texttt  {eil51}. \textbf  {C:} Increasing EMA smoothing rate $\beta $ collapses dynamic follower entropy as improvement rates vanish.}}{15}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:sensitivity}{{7}{15}{OFAT parameter sensitivity comparing Static and Dynamic \texttt {HybridDE} ($n=30$, medians with shaded IQR). \textbf {A:} $\alpha $ controls entropy cleanly without moving 10D Rastrigin fitness. \textbf {B:} $F_{\text {lead}}$ dominates performance on \texttt {eil51}. \textbf {C:} Increasing EMA smoothing rate $\beta $ collapses dynamic follower entropy as improvement rates vanish}{figure.caption.18}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Critical Analysis and Honest Assessment}{15}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Convergence Dynamics and Strategy Evolution Over Generations}{15}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Representation Mismatch on Random-Key TSP}{15}{subsection.5.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Mean convergence trajectories ($\pm 1\text  { SE}$, $n=30$) across evaluation budgets on $50\text  {D}$ Ackley, $100\text  {D}$ Ackley, $50\text  {D}$ Rosenbrock, and TSPLIB \texttt  {eil51}.}}{16}{figure.caption.19}\protected@file@percent }
+\newlabel{fig:convergence}{{8}{16}{Mean convergence trajectories ($\pm 1\text { SE}$, $n=30$) across evaluation budgets on $50\text {D}$ Ackley, $100\text {D}$ Ackley, $50\text {D}$ Rosenbrock, and TSPLIB \texttt {eil51}}{figure.caption.19}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Evolution of strategy proportions and Shannon entropy over generations. \textbf  {Top:} Static \texttt  {HybridDE} ($\alpha =0.6$) preserves exact PNE load shares ($H=1.431$ nats). \textbf  {Middle:} Representative single run of Dynamic \texttt  {HybridDynamicDE} ($\alpha =0.6, \beta =0.2$) showing followers stampeding onto a single leader on $50\text  {D}$ Rastrigin and \texttt  {eil51}. \textbf  {Bottom:} 30-run mean Shannon entropy $H(t)$ with IQR band.}}{16}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:game_dynamics}{{9}{16}{Evolution of strategy proportions and Shannon entropy over generations. \textbf {Top:} Static \texttt {HybridDE} ($\alpha =0.6$) preserves exact PNE load shares ($H=1.431$ nats). \textbf {Middle:} Representative single run of Dynamic \texttt {HybridDynamicDE} ($\alpha =0.6, \beta =0.2$) showing followers stampeding onto a single leader on $50\text {D}$ Rastrigin and \texttt {eil51}. \textbf {Bottom:} 30-run mean Shannon entropy $H(t)$ with IQR band}{figure.caption.20}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Operational Verdict: When Hybridization Helps, Fails, or Costs Too Much}{17}{subsection.5.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Complete cost--benefit audit of static \texttt  {HybridDE} ($\alpha =0.6$) vs.~\texttt  {DE/current-to-best/1} across all 23 benchmarks ($10\text  {D}$--$100\text  {D}$ continuous + TSP). Runtime overhead sits at $+26\text  {--}63\%$ for $10\text  {D}$--$50\text  {D}$/TSP and $+73\text  {--}108\%$ at $100\text  {D}$. Note that $50\text  {D}/100\text  {D}$ Griewank show positive median ratios because the $53.3\%$ non-trapped baseline runs hit $10^{-10}\text  {--}10^{-13}$, whereas \texttt  {HybridDE} lifts overall success reliability to $86.7\text  {--}100\%$.}}{17}{figure.caption.21}\protected@file@percent }
+\newlabel{fig:cost_benefit}{{10}{17}{Complete cost--benefit audit of static \texttt {HybridDE} ($\alpha =0.6$) vs.~\texttt {DE/current-to-best/1} across all 23 benchmarks ($10\text {D}$--$100\text {D}$ continuous + TSP). Runtime overhead sits at $+26\text {--}63\%$ for $10\text {D}$--$50\text {D}$/TSP and $+73\text {--}108\%$ at $100\text {D}$. Note that $50\text {D}/100\text {D}$ Griewank show positive median ratios because the $53.3\%$ non-trapped baseline runs hit $10^{-10}\text {--}10^{-13}$, whereas \texttt {HybridDE} lifts overall success reliability to $86.7\text {--}100\%$}{figure.caption.21}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Limitations and Concrete Directions for Improvement}{17}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Study Limitations.}{17}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Concrete Engineering Directions.}{17}{section*.24}\protected@file@percent }
+\bibcite{storn1997differential}{1}
+\bibcite{das2011differential}{2}
+\bibcite{sorensen2015metaheuristics}{3}
+\bibcite{zhang2009jade}{4}
+\bibcite{thomsen2004multimodal}{5}
+\bibcite{rosenthal1973class}{6}
+\bibcite{monderer1996potential}{7}
+\bibcite{milchtaich1996congestion}{8}
+\bibcite{sefrioui2000nash}{9}
+\bibcite{lung2008computing}{10}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Honest operational synthesis of Leader-Choice Congestion DE.}}{18}{table.caption.22}\protected@file@percent }
+\newlabel{tab:verdict}{{6}{18}{Honest operational synthesis of Leader-Choice Congestion DE}{table.caption.22}{}}
+\bibcite{leboucher2016convergence}{11}
+\bibcite{yang2017game}{12}
+\bibcite{bean1994genetic}{13}
+\bibcite{reinelt1991tsplib}{14}
+\bibcite{wilcoxon1945individual}{15}
+\bibcite{holm1979simple}{16}
+\bibcite{derrac2011practical}{17}
+\bibcite{wilke2019fundamentals}{18}
+\gdef \@abspage@last{19}
