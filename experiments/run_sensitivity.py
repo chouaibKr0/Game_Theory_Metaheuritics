@@ -28,6 +28,7 @@ from benchmarks.continuous_functions import get_benchmark
 from benchmarks.tsp_problems import get_tsp_benchmark
 from optimizers.hybrid_leader_crowding_de import HybridLeaderCrowdingDE
 from optimizers.hybrid_leader_crowding_dynamic_de import HybridLeaderCrowdingDynamicDE
+from optimizers.hybrid_leader_crowding_niche_dynamic_de import HybridLeaderCrowdingNicheDynamicDE
 from experiments.configs import ExperimentConfig
 from experiments.run_benchmarks import resolve_n_jobs
 
@@ -78,11 +79,16 @@ def _run_sensitivity_task(
         obj_func = tsp.func
 
     kwargs = DEFAULT_HYBRID_PARAMS.copy()
-    if variant == "dynamic":
+    if variant in ("dynamic", "niche_dynamic"):
         kwargs["ema_beta"] = 0.2
     kwargs[param_name] = param_value
 
-    opt_cls = HybridLeaderCrowdingDynamicDE if variant == "dynamic" else HybridLeaderCrowdingDE
+    if variant == "niche_dynamic":
+        opt_cls = HybridLeaderCrowdingNicheDynamicDE
+    elif variant == "dynamic":
+        opt_cls = HybridLeaderCrowdingDynamicDE
+    else:
+        opt_cls = HybridLeaderCrowdingDE
     optimizer = opt_cls(
         objective_func=obj_func,
         bounds=bounds,
@@ -122,7 +128,7 @@ def _worker(args_tuple: tuple) -> Dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run parameter sensitivity study for HybridDE variants.")
-    parser.add_argument("--variant", choices=["static", "dynamic"], default="static", help="HybridDE variant (default: static)")
+    parser.add_argument("--variant", choices=["static", "dynamic", "niche_dynamic"], default="static", help="HybridDE variant (default: static)")
     parser.add_argument("--runs", type=int, default=30, help="Independent runs per setting (default: 30)")
     parser.add_argument("--eval_factor", type=int, default=1000, help="Max evals factor: evals = factor * D")
     parser.add_argument("--pop_size", type=int, default=50, help="Population size NP")
@@ -134,7 +140,7 @@ def main() -> None:
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     num_workers = resolve_n_jobs(args.n_jobs)
-    grid = SENSITIVITY_GRID_DYNAMIC if args.variant == "dynamic" else SENSITIVITY_GRID_STATIC
+    grid = SENSITIVITY_GRID_DYNAMIC if args.variant in ("dynamic", "niche_dynamic") else SENSITIVITY_GRID_STATIC
 
     # Representative targets: 1 continuous multimodal (Rastrigin 10D) + 1 TSP (eil51)
     targets = [

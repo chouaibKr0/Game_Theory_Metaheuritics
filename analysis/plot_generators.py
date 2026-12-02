@@ -27,6 +27,12 @@ ALGO_COLORS = {
     "HybridDynamicDE_alpha_0_2": "#e377c2",  # Pink
     "HybridDynamicDE_alpha_0_6": "#17becf",  # Cyan
     "HybridDynamicDE_alpha_1_0": "#bcbd22",  # Olive
+    "HybridNicheDynamicDE_alpha_0_2": "#c5b0d5",  # Lavender
+    "HybridNicheDynamicDE_alpha_0_6": "#008080",  # Teal
+    "HybridNicheDynamicDE_alpha_1_0": "#808000",  # Dark Olive
+    "HybridDiscreteDE_alpha_0_6": "#e6550d",      # Burnt Orange
+    "HybridDiscreteNicheDynamicDE_alpha_0_6": "#31a354",  # Emerald
+    "HybridDiscreteControl_Random_K5": "#525252",  # Slate Gray
     "HybridControl_Random_K5": "#7f7f7f",    # Gray
     "HybridControl_K1": "#1a1a1a",           # Dark Charcoal
 }
@@ -41,6 +47,12 @@ ALGO_STYLES = {
     "HybridDynamicDE_alpha_0_2": "-",
     "HybridDynamicDE_alpha_0_6": "-",
     "HybridDynamicDE_alpha_1_0": "-",
+    "HybridNicheDynamicDE_alpha_0_2": "-",
+    "HybridNicheDynamicDE_alpha_0_6": "-",
+    "HybridNicheDynamicDE_alpha_1_0": "-",
+    "HybridDiscreteDE_alpha_0_6": "-",
+    "HybridDiscreteNicheDynamicDE_alpha_0_6": "-",
+    "HybridDiscreteControl_Random_K5": "--",
     "HybridControl_Random_K5": "--",
     "HybridControl_K1": ":",
 }
@@ -296,8 +308,9 @@ def plot_leader_quality_evolution(
 
     ax.set_title(f"Dynamic Leader Quality $q_k^{{(t)}}$ ({algo_label.replace('_', ' ')}): {benchmark_name} ({dim}D)")
     ax.set_xlabel("Iteration / Generation")
-    ax.set_ylabel("Realized-Success EMA $q_k^{(t)}$")
-    ax.set_ylim(0.0, 1.05)
+    ax.set_ylabel("Anchored Dynamic Quality $q_k^{(t)}$")
+    y_max = max(1.05, float(np.max(mean_qualities)) * 1.08)
+    ax.set_ylim(0.0, y_max)
     ax.grid(True, linestyle="--", alpha=0.4)
     ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.9)
 

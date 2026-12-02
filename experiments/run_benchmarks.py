@@ -28,6 +28,9 @@ from benchmarks.tsp_problems import get_tsp_benchmark
 from optimizers.differential_evolution import DifferentialEvolution
 from optimizers.hybrid_leader_crowding_de import HybridLeaderCrowdingDE
 from optimizers.hybrid_leader_crowding_dynamic_de import HybridLeaderCrowdingDynamicDE
+from optimizers.hybrid_leader_crowding_niche_dynamic_de import HybridLeaderCrowdingNicheDynamicDE
+from optimizers.hybrid_leader_crowding_discrete_de import HybridLeaderCrowdingDiscreteDE
+from optimizers.hybrid_leader_discrete_random_de import HybridLeaderDiscreteRandomAssignmentDE
 from optimizers.hybrid_leader_random_de import HybridLeaderRandomAssignmentDE
 from tracking.aim_logger import AimTrackerCallback
 from experiments.configs import ExperimentConfig
@@ -37,6 +40,9 @@ OPTIMIZER_CLASSES = {
     "DifferentialEvolution": DifferentialEvolution,
     "HybridLeaderCrowdingDE": HybridLeaderCrowdingDE,
     "HybridLeaderCrowdingDynamicDE": HybridLeaderCrowdingDynamicDE,
+    "HybridLeaderCrowdingNicheDynamicDE": HybridLeaderCrowdingNicheDynamicDE,
+    "HybridLeaderCrowdingDiscreteDE": HybridLeaderCrowdingDiscreteDE,
+    "HybridLeaderDiscreteRandomAssignmentDE": HybridLeaderDiscreteRandomAssignmentDE,
     "HybridLeaderRandomAssignmentDE": HybridLeaderRandomAssignmentDE,
 }
 
@@ -280,6 +286,8 @@ def main() -> None:
             for f_name in functions:
                 for algo_lbl in selected_algos:
                     algo_meta = available_algos[algo_lbl]
+                    if "continuous" not in algo_meta.get("families", ["continuous", "tsp"]):
+                        continue
                     for r in range(1, num_runs + 1):
                         seed = config.base_seed + r
                         tasks.append((
@@ -294,6 +302,8 @@ def main() -> None:
             max_evals = args.eval_factor * d
             for algo_lbl in selected_algos:
                 algo_meta = available_algos[algo_lbl]
+                if "tsp" not in algo_meta.get("families", ["continuous", "tsp"]):
+                    continue
                 for r in range(1, num_runs + 1):
                     seed = config.base_seed + r
                     tasks.append((

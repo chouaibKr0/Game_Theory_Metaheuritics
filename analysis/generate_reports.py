@@ -330,10 +330,18 @@ def main() -> None:
                     )
 
             if bench in TSP_BENCHMARKS:
+                tsp_plot_algos = {
+                    "DE_rand_1_bin",
+                    "HybridDE_alpha_0_6",
+                    "HybridDynamicDE_alpha_0_6",
+                    "HybridNicheDynamicDE_alpha_0_6",
+                    "HybridDiscreteDE_alpha_0_6",
+                    "HybridDiscreteNicheDynamicDE_alpha_0_6",
+                }
                 tours_to_plot = {
                     a: m["best_tsp"]
                     for a, m in algo_dict.items()
-                    if "best_tsp" in m and a in ("DE_rand_1_bin", "HybridDE_alpha_0_6", "HybridDynamicDE_alpha_0_6")
+                    if "best_tsp" in m and a in tsp_plot_algos
                 }
                 if tours_to_plot:
                     tsp_inst = TSP_BENCHMARKS[bench]

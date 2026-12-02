@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.27)  29 NOV 2026 16:11
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.27)  29 NOV 2026 19:58
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -436,7 +436,7 @@ Package: enumitem 2025/02/06 v3.11 Customized lists
 Package hyperref Info: Option `colorlinks' set `true' on input line 25.
 \c@proposition=\count322
 \c@remark=\count323
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 37
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 41
 .
 
 (/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmr.fd
@@ -449,24 +449,24 @@ File: l3backend-pdftex.def 2026-02-18 L3 backend support: PDF output (pdfTeX)
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 37.
-LaTeX Font Info:    ... okay on input line 37.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 41.
+LaTeX Font Info:    ... okay on input line 41.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -524,7 +524,7 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-Package hyperref Info: Link coloring ON on input line 37.
+Package hyperref Info: Link coloring ON on input line 41.
 
 (./main.out) (./main.out)
 \@outlinefile=\write3
@@ -533,60 +533,60 @@ Package hyperref Info: Link coloring ON on input line 37.
 Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: float package is loaded.
 Package caption Info: End \AtBeginDocument code.
-LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 3
-9.
+LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 4
+3.
  (/usr/share/texlive/texmf-dist/tex/latex/lm/ot1lmr.fd
 File: ot1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
-LaTeX Font Info:    Trying to load font information for OML+lmm on input line 3
-9.
+LaTeX Font Info:    Trying to load font information for OML+lmm on input line 4
+3.
  (/usr/share/texlive/texmf-dist/tex/latex/lm/omllmm.fd
 File: omllmm.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMS+lmsy on input line 
-39.
+43.
 
 (/usr/share/texlive/texmf-dist/tex/latex/lm/omslmsy.fd
 File: omslmsy.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMX+lmex on input line 
-39.
+43.
 
 (/usr/share/texlive/texmf-dist/tex/latex/lm/omxlmex.fd
 File: omxlmex.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <12> on input line 39.
+(Font)              <12> on input line 43.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 39.
+(Font)              <8> on input line 43.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 39.
-LaTeX Font Info:    Trying to load font information for U+msa on input line 39.
+(Font)              <6> on input line 43.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 43.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 39.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 43.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 4
-1.
+5.
 
 (/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <10> not available
-(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 41.
+(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 45.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 41.
+(Font)              <10> on input line 45.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 41.
+(Font)              <7> on input line 45.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 41.
+(Font)              <5> on input line 45.
  (./main.toc
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <10.95> on input line 2.
@@ -600,23 +600,23 @@ usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}])
 \openout4 = `main.toc'.
 
  [2]
-LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 5
-7.
+LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 6
+1.
 
 (/usr/share/texlive/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <10.95> not available
-(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 57.
+(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 61.
 
-Overfull \hbox (7.88472pt too wide) in paragraph at lines 58--59
+Overfull \hbox (7.88472pt too wide) in paragraph at lines 62--63
 []\T1/lmr/bx/n/10.95 Exploitative mu-ta-tion (\T1/lmtt/b/n/10.95 DE/best/1/bin 
 \T1/lmr/bx/n/10.95 and \T1/lmtt/b/n/10.95 DE/current-to-best/1/bin\T1/lmr/bx/n/
 10.95 ): \T1/lmtt/m/n/10.95 DE/best/1/bin
  []
 
 
-Overfull \hbox (13.03336pt too wide) in paragraph at lines 58--59
+Overfull \hbox (13.03336pt too wide) in paragraph at lines 62--63
 \T1/lmr/m/n/10.95 per-turbs the in-cum-bent op-ti-mum via $\OT1/lmr/bx/n/10.95 
 v[] \OT1/lmr/m/n/10.95 = \OT1/lmr/bx/n/10.95 x[] \OT1/lmr/m/n/10.95 + \OML/lmm/
 m/it/10.95 F\OT1/lmr/m/n/10.95 (\OT1/lmr/bx/n/10.95 x[] \OMS/lmsy/m/n/10.95 ^^@
@@ -626,7 +626,7 @@ m/it/10.95 F\OT1/lmr/m/n/10.95 (\OT1/lmr/bx/n/10.95 x[] \OMS/lmsy/m/n/10.95 ^^@
 
 [3{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}] [4] [5{/usr/sh
 are/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-Overfull \hbox (56.64656pt too wide) in paragraph at lines 155--156
+Overfull \hbox (56.64656pt too wide) in paragraph at lines 159--160
 []$\OML/lmm/m/it/10.95  \OT1/lmr/m/n/10.95 = 0\OML/lmm/m/it/10.95 :\OT1/lmr/m/
 n/10.95 6$ \T1/lmr/m/n/10.95 and $\OML/lmm/m/it/10.95  \OT1/lmr/m/n/10.95 = 1\
 OML/lmm/m/it/10.95 :\OT1/lmr/m/n/10.95 0$\T1/lmr/m/n/10.95 : \T1/lmr/m/it/10.95
@@ -646,15 +646,15 @@ T1/lmr/m/n/10.95 11\OML/lmm/m/it/10.95 :\OT1/lmr/m/n/10.95 1%\OML/lmm/m/it/10.9
 File: fig1_equilibrium_saturation.png Graphic file (type png)
 <use fig1_equilibrium_saturation.png>
 Package pdftex.def Info: fig1_equilibrium_saturation.png  used on input line 16
-1.
+5.
 (pdftex.def)             Requested size: 472.31595pt x 173.31602pt.
 [6 <./fig1_equilibrium_saturation.png>]
-Underfull \hbox (badness 10000) in paragraph at lines 202--202
+Underfull \hbox (badness 10000) in paragraph at lines 206--206
 
  []
 
 
-Overfull \hbox (49.60275pt too wide) in paragraph at lines 214--215
+Overfull \hbox (49.60275pt too wide) in paragraph at lines 218--219
 \T1/lmr/m/n/10.95 rics), \T1/lmtt/m/n/10.95 differential_evolution.py \T1/lmr/m
 /n/10.95 (\T1/lmtt/m/n/10.95 rand/1/bin\T1/lmr/m/n/10.95 , \T1/lmtt/m/n/10.95 b
 est/1/bin\T1/lmr/m/n/10.95 , \T1/lmtt/m/n/10.95 current-to-best/1/bin\T1/lmr/m/
@@ -662,27 +662,27 @@ n/10.95 , \T1/lmtt/m/n/10.95 rand/2/bin\T1/lmr/m/n/10.95 ),
  []
 
 
-Overfull \hbox (45.61833pt too wide) in paragraph at lines 214--215
+Overfull \hbox (45.61833pt too wide) in paragraph at lines 218--219
 \T1/lmtt/m/n/10.95 hybrid_leader_crowding_de.py \T1/lmr/m/n/10.95 (static con-g
 es-tion game), \T1/lmtt/m/n/10.95 hybrid_leader_crowding_dynamic_de.py
  []
 
 
-Overfull \hbox (10.57828pt too wide) in paragraph at lines 216--217
+Overfull \hbox (10.57828pt too wide) in paragraph at lines 220--221
 []\T1/lmtt/m/n/10.95 experiments/\T1/lmr/m/n/10.95 : \T1/lmtt/m/n/10.95 configs
 .py \T1/lmr/m/n/10.95 (cen-tral-ized hy-per-pa-ram-e-ters), \T1/lmtt/m/n/10.95 
 run_benchmarks.py \T1/lmr/m/n/10.95 (par-al-lel multi-
  []
 
 
-Overfull \hbox (10.30469pt too wide) in paragraph at lines 216--217
+Overfull \hbox (10.30469pt too wide) in paragraph at lines 220--221
 \T1/lmr/m/n/10.95 core 30-run or-ches-tra-tor with shared de-ter-min-is-tic see
 ds \T1/lmtt/m/n/10.95 1001..1030\T1/lmr/m/n/10.95 ), and \T1/lmtt/m/n/10.95 run
 _sensitivity.py
  []
 
 
-Overfull \hbox (30.50052pt too wide) in paragraph at lines 217--218
+Overfull \hbox (30.50052pt too wide) in paragraph at lines 221--222
 []\T1/lmtt/m/n/10.95 analysis/ \T1/lmr/m/n/10.95 and \T1/lmtt/m/n/10.95 trackin
 g/\T1/lmr/m/n/10.95 : \T1/lmtt/m/n/10.95 statistical_tests.py\T1/lmr/m/n/10.95 
 , \T1/lmtt/m/n/10.95 plot_generators.py\T1/lmr/m/n/10.95 , \T1/lmtt/m/n/10.95 g
@@ -690,7 +690,7 @@ enerate_reports.py\T1/lmr/m/n/10.95 ,
  []
 
 [7]
-Overfull \hbox (19.21124pt too wide) in paragraph at lines 230--231
+Overfull \hbox (19.21124pt too wide) in paragraph at lines 234--235
 \T1/lmr/m/n/10.95 Griewank across $\OML/lmm/m/it/10.95 D \OMS/lmsy/m/n/10.95 2 
 f\OT1/lmr/m/n/10.95 10\OML/lmm/m/it/10.95 ; \OT1/lmr/m/n/10.95 30\OML/lmm/m/it/
 10.95 ; \OT1/lmr/m/n/10.95 50\OML/lmm/m/it/10.95 ; \OT1/lmr/m/n/10.95 100\OMS/l
@@ -699,14 +699,14 @@ msy/m/n/10.95 g$\T1/lmr/m/n/10.95 . Suc-cess tol-er-ances (de-fined in \T1/lmtt
  []
 
 
-Overfull \hbox (28.47224pt too wide) in paragraph at lines 232--233
+Overfull \hbox (28.47224pt too wide) in paragraph at lines 236--237
 []\T1/lmr/bx/n/10.95 Replications and Bud-get: \T1/lmr/m/n/10.95 30 in-de-pen-d
 ent runs per con-fig-u-ra-tion with paired seeds (\T1/lmtt/m/n/10.95 1001..1030
 \T1/lmr/m/n/10.95 ),
  []
 
 
-Overfull \hbox (39.03418pt too wide) in paragraph at lines 233--234
+Overfull \hbox (39.03418pt too wide) in paragraph at lines 237--238
 []\T1/lmr/bx/n/10.95 Hyperparameters: \T1/lmtt/m/n/10.95 DE_rand_1_bin \T1/lmr/
 m/n/10.95 ($\OML/lmm/m/it/10.95 F \OT1/lmr/m/n/10.95 = 0\OML/lmm/m/it/10.95 :\O
 T1/lmr/m/n/10.95 8\OML/lmm/m/it/10.95 ; CR \OT1/lmr/m/n/10.95 = 0\OML/lmm/m/it/
@@ -715,7 +715,7 @@ in \T1/lmr/m/n/10.95 and \T1/lmtt/m/n/10.95 DE_current_to_best
  []
 
 
-Overfull \hbox (9.76764pt too wide) in paragraph at lines 233--234
+Overfull \hbox (9.76764pt too wide) in paragraph at lines 237--238
 \OML/lmm/m/it/10.95 F \OT1/lmr/m/n/10.95 = 0\OML/lmm/m/it/10.95 :\OT1/lmr/m/n/1
 0.95 7$\T1/lmr/m/n/10.95 , $\OML/lmm/m/it/10.95 CR \OT1/lmr/m/n/10.95 = 0\OML/l
 mm/m/it/10.95 :\OT1/lmr/m/n/10.95 8$\T1/lmr/m/n/10.95 , $\OML/lmm/m/it/10.95 M 
@@ -727,19 +727,19 @@ _Random_K5
  []
 
 
-Overfull \hbox (49.95485pt too wide) in paragraph at lines 238--239
+Overfull \hbox (49.95485pt too wide) in paragraph at lines 242--243
 \T1/lmr/m/n/10.95 Table [][]1[][] sum-ma-rizes the 10D and 30D holis-tic dy-nam
 ic study. Against the fair base-line \T1/lmtt/m/n/10.95 DE/current-to-best/1\T1
 /lmr/m/n/10.95 ,
  []
 
 [8]
-Overfull \hbox (36.52367pt too wide) in paragraph at lines 251--289
+Overfull \hbox (36.52367pt too wide) in paragraph at lines 255--293
  [][] 
  []
 
 
-Overfull \hbox (41.28665pt too wide) in paragraph at lines 294--295
+Overfull \hbox (41.28665pt too wide) in paragraph at lines 298--299
 []\T1/lmr/bx/n/10.95 Ackley Col-lapse vs. Sta-bil-ity ($\OMS/lmsy/m/n/10.95 ^^Y
  \OT1/lmr/m/n/10.95 19[]700\OMS/lmsy/m/n/10.95 ^^B$ \T1/lmr/bx/n/10.95 Me-dian 
 Gain at 100D): \T1/lmr/m/n/10.95 Whereas \T1/lmtt/m/n/10.95 DE/current-to-best/
@@ -747,12 +747,12 @@ Gain at 100D): \T1/lmr/m/n/10.95 Whereas \T1/lmtt/m/n/10.95 DE/current-to-best/
  []
 
 [9]
-Overfull \hbox (16.94533pt too wide) in paragraph at lines 306--333
+Overfull \hbox (16.94533pt too wide) in paragraph at lines 310--337
  [][] 
  []
 
 
-Overfull \hbox (3.42896pt too wide) in paragraph at lines 341--375
+Overfull \hbox (3.42896pt too wide) in paragraph at lines 345--379
  [][] 
  []
 
@@ -760,31 +760,31 @@ Overfull \hbox (3.42896pt too wide) in paragraph at lines 341--375
 File: fig2_dimensional_scaling_10d_100d.png Graphic file (type png)
 <use fig2_dimensional_scaling_10d_100d.png>
 Package pdftex.def Info: fig2_dimensional_scaling_10d_100d.png  used on input l
-ine 379.
+ine 383.
 (pdftex.def)             Requested size: 472.31595pt x 159.00798pt.
 <fig3_100d_complete_distributions.png, id=289, 1076.823pt x 317.5062pt>
 File: fig3_100d_complete_distributions.png Graphic file (type png)
 <use fig3_100d_complete_distributions.png>
 Package pdftex.def Info: fig3_100d_complete_distributions.png  used on input li
-ne 386.
+ne 390.
 (pdftex.def)             Requested size: 472.31595pt x 139.26227pt.
 [10 <./fig2_dimensional_scaling_10d_100d.png>] [11 <./fig3_100d_complete_distri
 butions.png>]
-Overfull \hbox (41.62444pt too wide) in paragraph at lines 407--432
+Overfull \hbox (41.62444pt too wide) in paragraph at lines 411--436
  [][] 
  []
 
 <fig4_ablation_distributions.png, id=305, 889.8846pt x 616.9449pt>
 File: fig4_ablation_distributions.png Graphic file (type png)
 <use fig4_ablation_distributions.png>
-Package pdftex.def Info: fig4_ablation_distributions.png  used on input line 43
-6.
+Package pdftex.def Info: fig4_ablation_distributions.png  used on input line 44
+0.
 (pdftex.def)             Requested size: 472.31595pt x 327.44992pt.
 <fig5_effect_size_and_sign_audit.png, id=306, 948.4233pt x 360.6273pt>
 File: fig5_effect_size_and_sign_audit.png Graphic file (type png)
 <use fig5_effect_size_and_sign_audit.png>
 Package pdftex.def Info: fig5_effect_size_and_sign_audit.png  used on input lin
-e 443.
+e 447.
 (pdftex.def)             Requested size: 472.31595pt x 179.59235pt.
 [12] [13 <./fig4_ablation_distributions.png> <./fig5_effect_size_and_sign_audit
 .png>]
@@ -792,10 +792,10 @@ e 443.
 File: fig6_sensitivity_static_vs_dynamic.png Graphic file (type png)
 <use fig6_sensitivity_static_vs_dynamic.png>
 Package pdftex.def Info: fig6_sensitivity_static_vs_dynamic.png  used on input 
-line 496.
+line 500.
 (pdftex.def)             Requested size: 472.31595pt x 236.67949pt.
  [14]
-Overfull \hbox (5.69618pt too wide) in paragraph at lines 509--510
+Overfull \hbox (5.69618pt too wide) in paragraph at lines 513--514
 []\T1/lmr/bx/n/10.95 Convergence Pro-files (Fig-ure [][]8[][]): \T1/lmr/m/n/10.
 95 On $\OT1/lmr/m/n/10.95 50[]$ \T1/lmr/m/n/10.95 and $\OT1/lmr/m/n/10.95 100[]
 $ \T1/lmr/m/n/10.95 Ack-ley, greedy \T1/lmtt/m/n/10.95 DE/current-to-best/1
@@ -804,89 +804,89 @@ $ \T1/lmr/m/n/10.95 Ack-ley, greedy \T1/lmtt/m/n/10.95 DE/current-to-best/1
 <fig7_convergence_curves.png, id=339, 903.375pt x 547.3248pt>
 File: fig7_convergence_curves.png Graphic file (type png)
 <use fig7_convergence_curves.png>
-Package pdftex.def Info: fig7_convergence_curves.png  used on input line 515.
+Package pdftex.def Info: fig7_convergence_curves.png  used on input line 519.
 (pdftex.def)             Requested size: 472.31595pt x 286.16391pt.
 <fig8_game_dynamics_over_time.png, id=340, 990.8217pt x 633.0852pt>
 File: fig8_game_dynamics_over_time.png Graphic file (type png)
 <use fig8_game_dynamics_over_time.png>
 Package pdftex.def Info: fig8_game_dynamics_over_time.png  used on input line 5
-22.
+26.
 (pdftex.def)             Requested size: 472.31595pt x 301.7812pt.
 [15 <./fig6_sensitivity_static_vs_dynamic.png>] [16 <./fig7_convergence_curves.
 png> <./fig8_game_dynamics_over_time.png>]
 <fig9_cost_benefit_audit.png, id=356, 873.7443pt x 455.301pt>
 File: fig9_cost_benefit_audit.png Graphic file (type png)
 <use fig9_cost_benefit_audit.png>
-Package pdftex.def Info: fig9_cost_benefit_audit.png  used on input line 535.
+Package pdftex.def Info: fig9_cost_benefit_audit.png  used on input line 539.
 (pdftex.def)             Requested size: 448.6987pt x 233.81915pt.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <9> on input line 545.
+(Font)              <9> on input line 549.
 
-Underfull \hbox (badness 10000) in paragraph at lines 549--549
+Underfull \hbox (badness 10000) in paragraph at lines 553--553
 []|\T1/lmr/bx/n/9 Where it gen-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 549--549
+Underfull \hbox (badness 10000) in paragraph at lines 553--553
 []|$\OT1/lmr/m/n/9 50[]$ \T1/lmr/m/n/9 & $\OT1/lmr/m/n/9 100[]$ \T1/lmr/m/n/9 A
 ck-ley
  []
 
 
-Underfull \hbox (badness 1320) in paragraph at lines 549--549
+Underfull \hbox (badness 1320) in paragraph at lines 553--553
 \T1/lmr/m/n/9 ($\OMS/lmsy/m/n/9 ^^Y \OT1/lmr/m/n/9 19[]700\OMS/lmsy/m/n/9 ^^B$ 
 \T1/lmr/m/n/9 lower me-dian),
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 549--549
+Underfull \hbox (badness 10000) in paragraph at lines 553--553
 \OT1/lmr/m/n/9 50[]$ \T1/lmr/m/n/9 & $\OT1/lmr/m/n/9 100[]$ \T1/lmr/m/n/9 Rosen
 -brock
  []
 
 
-Underfull \hbox (badness 1546) in paragraph at lines 549--550
+Underfull \hbox (badness 1546) in paragraph at lines 553--554
 []|\T1/lmr/m/n/9 Multi-leader nich-ing pre-vents early basin col-lapse;
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 551--551
+Underfull \hbox (badness 10000) in paragraph at lines 555--555
 []|\T1/lmr/m/n/9 Low/medium-D con-tin-u-ous
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 551--551
+Underfull \hbox (badness 10000) in paragraph at lines 555--555
 \T1/lmr/m/n/9 sep-a-ra-ble Ras-t-ri-gin ($\OT1/lmr/m/n/9 10[]$\T1/lmr/m/n/9 --
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 553--553
+Underfull \hbox (badness 10000) in paragraph at lines 557--557
 []|\T1/lmr/m/n/9 Random-Key TSP (\T1/lmtt/m/n/9 eil51\T1/lmr/m/n/9 ,
  []
 
 
-Underfull \hbox (badness 6995) in paragraph at lines 555--555
+Underfull \hbox (badness 6995) in paragraph at lines 559--559
 []|\T1/lmr/bx/n/9 Where it costs
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 555--555
+Underfull \hbox (badness 10000) in paragraph at lines 559--559
 []|$\OT1/lmr/m/n/9 10[][]50[]$\T1/lmr/m/n/9 /TSP ($\OT1/lmr/m/n/9 +26[]63%$
  []
 
 
-Underfull \hbox (badness 3919) in paragraph at lines 555--555
+Underfull \hbox (badness 3919) in paragraph at lines 559--559
 \T1/lmr/m/n/9 static; $\OT1/lmr/m/n/9 +38[]82%$ \T1/lmr/m/n/9 dy-namic);
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 555--555
+Underfull \hbox (badness 10000) in paragraph at lines 559--559
 \OT1/lmr/m/n/9 100[]$ \T1/lmr/m/n/9 ($\OT1/lmr/m/n/9 +73[]108%$ \T1/lmr/m/n/9 s
 tatic;
  []
 
 
-Underfull \hbox (badness 6445) in paragraph at lines 555--555
+Underfull \hbox (badness 6445) in paragraph at lines 559--559
 \OT1/lmr/m/n/9 +105[]176%$ \T1/lmr/m/n/9 dy-namic); dy-
  []
 
@@ -901,7 +901,7 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 Here is how much of TeX's memory you used:
  13581 strings out of 467363
  214240 string characters out of 5419000
- 666828 words of memory out of 6000000
+ 666767 words of memory out of 6000000
  42312 multiletter control sequences out of 15000+600000
  750355 words of font info for 121 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
@@ -931,7 +931,7 @@ ive/texmf-dist/fonts/type1/public/lm/lmtt8.pfb></usr/share/texlive/texmf-dist/f
 onts/type1/public/lm/lmtt9.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
 c/lm/lmtti10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/sym
 bols/msbm10.pfb>
-Output written on main.pdf (19 pages, 4069789 bytes).
+Output written on main.pdf (19 pages, 4070363 bytes).
 PDF statistics:
  560 PDF objects out of 1000 (max. 8388607)
  448 compressed objects within 5 object streams

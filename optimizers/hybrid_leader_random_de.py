@@ -22,20 +22,24 @@ class HybridLeaderRandomAssignmentDE(HybridLeaderCrowdingDE):
     """
 
     def _solve_congestion_game(
-        self, prev_strategies: Optional[np.ndarray] = None
+        self,
+        prev_strategies: Optional[np.ndarray] = None,
+        effective_alpha: Optional[float] = None,
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
         """
         Replaces Best-Response game dynamics with uniform random leader choice.
         Still records follower load entropy and strategy switches for comparability.
         """
-        N = self.num_followers
-        K = self.num_leaders
+        N = len(self.follower_indices)
+        K = len(self.leader_indices)
+        alpha_eff = self.alpha if effective_alpha is None else float(effective_alpha)
 
         strategies = self.rng.integers(0, K, size=N, dtype=int)
         loads = np.bincount(strategies, minlength=K)
 
         if prev_strategies is not None and len(prev_strategies) == N:
-            strategy_switches = int(np.sum(strategies != prev_strategies))
+            clipped_prev = np.where(prev_strategies < K, prev_strategies, 0)
+            strategy_switches = int(np.sum(strategies != clipped_prev))
         else:
             strategy_switches = N
 
@@ -50,6 +54,8 @@ class HybridLeaderRandomAssignmentDE(HybridLeaderCrowdingDE):
             "max_leader_load": int(np.max(loads)),
             "min_leader_load": int(np.min(loads)),
             "leader_loads": loads.tolist(),
+            "effective_alpha": alpha_eff,
+            "effective_num_leaders": K,
         }
 
         return strategies, game_stats
